@@ -24,17 +24,43 @@
   const isDesktopPointer = window.matchMedia(
     "(hover: hover) and (pointer: fine)"
   ).matches;
+  const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+
+  const supportsWebMVideo = (() => {
+    try {
+      const v = document.createElement("video");
+      return Boolean(
+        v &&
+          typeof v.canPlayType === "function" &&
+          (v.canPlayType('video/webm; codecs="vp9"') ||
+            v.canPlayType('video/webm; codecs="vp8"') ||
+            v.canPlayType("video/webm"))
+      );
+    } catch (_) {
+      return false;
+    }
+  })();
 
   // --------------------------------------------------------------------------
   // DEVICE CAPABILITY TIER
   // --------------------------------------------------------------------------
   const detectTier = () => {
     if (prefersReducedMotion) return "low";
+    const conn =
+      navigator.connection ||
+      navigator.mozConnection ||
+      navigator.webkitConnection;
+    if (conn) {
+      if (conn.saveData) return "low";
+      if (conn.effectiveType === "slow-2g" || conn.effectiveType === "2g")
+        return "low";
+      if (conn.effectiveType === "3g") return "medium";
+    }
     const cores = navigator.hardwareConcurrency || 4;
     const mem = navigator.deviceMemory || 4;
-    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
-    if (saveData || cores <= 2 || mem <= 2) return "low";
-    if (cores <= 4 || mem <= 4 || window.innerWidth < 768) return "medium";
+    if (cores <= 2 || mem <= 2) return "low";
+    if (cores <= 4 || mem <= 4 || window.innerWidth < 768 || isCoarsePointer)
+      return "medium";
     return "high";
   };
 
@@ -91,6 +117,7 @@
   let spotlightItems = [];
   let spotlightSelectedIndex = 0;
   let activeModalProjectId = null;
+  let lastFocusedEl = null;
 
   // --------------------------------------------------------------------------
   // HELPERS & BIDI ISOLATION
@@ -178,6 +205,21 @@
     </span>`;
   };
 
+  const renderPosterPicture = (posterPath, altText, className = "project-stage-poster") => {
+    if (!posterPath || !posterPath.trim()) return "";
+    const jpgPath = posterPath.trim();
+    const webpPath = jpgPath.endsWith(".jpg")
+      ? jpgPath.replace(/\.jpg$/, ".webp")
+      : "";
+    const sourceMarkup = webpPath
+      ? `<source type="image/webp" srcset="${escapeHtml(webpPath)}" />`
+      : "";
+    return `<picture class="project-stage-picture">
+      ${sourceMarkup}
+      <img src="${escapeHtml(jpgPath)}" alt="${escapeHtml(altText)}" width="960" height="540" class="${escapeHtml(className)}" loading="lazy" decoding="async" />
+    </picture>`;
+  };
+
   const bindVideoStartOffset = (videoEl, startSec) => {
     if (!videoEl || !startSec) return;
     const applyStart = () => {
@@ -216,9 +258,64 @@
     }
   };
 
+  // Inline SVG fallback paths so icons never vanish if Lucide CDN is slow/blocked
+  const FALLBACK_ICON_PATHS = {
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    "arrow-up-right": '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+    "arrow-down-right": '<path d="m7 7 10 10"/><path d="M17 7v10H7"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    square: '<rect width="14" height="14" x="5" y="5" rx="2"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+    github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>',
+    "volume-x": '<path d="M11 4.7 6 9H2v6h4l5 4.3V4.7z"/><path d="m22 9-6 6M16 9l6 6"/>',
+    "volume-2": '<path d="M11 4.7 6 9H2v6h4l5 4.3V4.7z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19.1 5a10 10 0 0 1 0 14"/>',
+    "maximize-2": '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    "external-link": '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+    "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+    bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+    layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><circle cx="12" cy="12" r="2"/>',
+    activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    "git-commit-horizontal": '<circle cx="12" cy="12" r="3"/><path d="M3 12h6M15 12h6"/>',
+    sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+    "corner-down-left": '<polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    languages: '<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
+  };
+
+  const renderFallbackIcons = () => {
+    document.querySelectorAll("i[data-lucide]").forEach((el) => {
+      const name = el.getAttribute("data-lucide");
+      const paths = FALLBACK_ICON_PATHS[name];
+      if (!paths) return;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("class", el.getAttribute("class") || "icon-sm");
+      svg.innerHTML = paths;
+      el.replaceWith(svg);
+    });
+  };
+
   const refreshIcons = () => {
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons();
+    } else {
+      renderFallbackIcons();
     }
   };
 
@@ -1021,6 +1118,9 @@
     const actionLabel =
       proj.actionLabel[currentLang] || proj.actionLabel.en;
     const accent = proj.accent || "indigo";
+    const statusText = proj.status
+      ? proj.status[currentLang] || proj.status.en
+      : "";
 
     const layoutClass = !isFeatured
       ? proj.layout === "wide"
@@ -1078,23 +1178,47 @@
          </a>`
       : "";
 
-    const hasVideo = Boolean(proj.video && proj.video.trim());
+    const hasVideo = Boolean(proj.video && proj.video.trim()) && supportsWebMVideo;
     const hasPoster = Boolean(proj.videoPoster && proj.videoPoster.trim());
     const posterMarkup = hasPoster
-      ? `<img src="${escapeHtml(proj.videoPoster)}" alt="${escapeHtml(title)} preview" class="project-stage-poster" loading="lazy" decoding="async" />
+      ? `${renderPosterPicture(proj.videoPoster, `${title} UI preview`, "project-stage-poster")}
          <div class="project-stage-scrim" aria-hidden="true"></div>`
       : "";
     const videoMarkup = hasVideo
-      ? `<video class="project-stage-video" muted loop playsinline preload="none" ${hasPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} data-video-src="${escapeHtml(proj.video)}" data-video-start="${proj.videoStart || 0}"></video>
+      ? `<video class="project-stage-video" muted loop playsinline preload="none" data-video-src="${escapeHtml(proj.video)}" data-video-start="${proj.videoStart || 0}"></video>
          <button type="button" class="demo-toggle-pill tactile" data-toggle-demo aria-pressed="false">
-           <i data-lucide="play" class="icon-xs"></i>
-           <span>${escapeHtml(t("work.watchDemo"))}</span>
+           <span class="demo-pill-play"><i data-lucide="play" class="icon-xs"></i><span>${escapeHtml(t("work.watchDemo"))}</span></span>
+           <span class="demo-pill-stop"><i data-lucide="square" class="icon-xs"></i><span>${escapeHtml(t("work.stopDemo"))}</span></span>
+           <span class="demo-pill-loading">${escapeHtml(t("work.loadingDemo"))}</span>
          </button>`
       : "";
 
-    const stageInner = hasPoster
-      ? `${buildMiniVisualMarkup("none", isFeatured ? bucketTitle : null, proj.status)}${posterMarkup}${videoMarkup}`
-      : `${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null, proj.status)}${videoMarkup}`;
+    const chromeHeader = `
+      <div class="project-stage-chrome">
+        <div class="stage-chrome-left" dir="ltr" translate="no">
+          <span class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="stage-frame-label">${escapeHtml(proj.frameLabel || proj.name)}</span>
+        </div>
+        <div class="stage-chrome-right">
+          ${statusText ? `<span class="project-status-pill project-status-pill--inline"><span class="project-status-dot" aria-hidden="true"></span><span>${formatBiDiText(statusText)}</span></span>` : ""}
+        </div>
+      </div>`;
+
+    const viewportInner = hasPoster
+      ? `${posterMarkup}${videoMarkup}`
+      : `${buildMiniVisualMarkup(proj.visual, null, null)}${videoMarkup}`;
+
+    const cardHighlights =
+      (isFeatured || proj.layout === "wide" || proj.layout === "span-2") &&
+      proj.highlights &&
+      Array.isArray(proj.highlights[currentLang])
+        ? proj.highlights[currentLang].slice(0, 2)
+        : [];
+    const highlightsMarkup = cardHighlights.length
+      ? `<ul class="project-card-highlights">
+           ${cardHighlights.map((h) => `<li>${formatBiDiText(h)}</li>`).join("")}
+         </ul>`
+      : "";
 
     const techPills = (proj.tech || [])
       .slice(0, 3)
@@ -1115,23 +1239,26 @@
         id="${isFeatured ? `spotlight-${proj.id}` : `project-${proj.id}`}"
         data-project-id="${escapeHtml(proj.id)}"
         data-accent="${escapeHtml(accent)}"
-        tabindex="0"
-        role="button"
-        aria-label="${escapeHtml(title)} — ${escapeHtml(t("work.detailsBtn"))}"
       >
-        <div class="mini-visual-stage">
-          ${stageInner}
+        <div class="mini-visual-stage mini-visual-stage--framed">
+          ${chromeHeader}
+          <div class="project-stage-viewport">
+            ${viewportInner}
+          </div>
         </div>
         <div class="project-body">
           <div class="project-title-row">
             <div class="project-title-left">
               ${renderProjectLogo(proj)}
-              <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h4>
+              <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>
+                <button type="button" class="project-name-trigger tactile" data-open-project="${escapeHtml(proj.id)}" aria-label="${escapeHtml(title)} — ${escapeHtml(t("work.detailsBtn"))}">${formatBiDiText(title)}</button>
+              </h4>
             </div>
             ${flagshipTag}
           </div>
           <span class="project-tagline">${formatBiDiText(tagline)}</span>
           <p class="project-desc">${formatBiDiText(desc)}</p>
+          ${highlightsMarkup}
           ${techPills ? `<div class="project-tech-pills">${techPills}</div>` : ""}
         </div>
         <div class="project-footer">
@@ -1145,6 +1272,26 @@
           </button>
         </div>
       </article>`;
+  };
+
+  let videoObserver = null;
+
+  const pauseDemoStage = (stage) => {
+    if (!stage) return;
+    const video = stage.querySelector(".project-stage-video");
+    const btn = stage.querySelector("[data-toggle-demo]");
+    stage.classList.remove("is-video-active", "is-video-loading");
+    if (btn) {
+      btn.classList.remove("is-active");
+      btn.setAttribute("aria-pressed", "false");
+    }
+    if (video && !video.paused) video.pause();
+  };
+
+  const stopAllInlineDemos = (exceptStage = null) => {
+    document.querySelectorAll(".mini-visual-stage.is-video-active").forEach((st) => {
+      if (st !== exceptStage) pauseDemoStage(st);
+    });
   };
 
   const renderProjects = () => {
@@ -1177,6 +1324,7 @@
       filterContainer.querySelectorAll(".filter-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
           ambientAudio.playTick(590);
+          stopAllInlineDemos();
           activeFilter = btn.dataset.filter;
           renderProjects();
           refreshIcons();
@@ -1216,6 +1364,26 @@
         .join("");
     }
 
+    if (videoObserver) videoObserver.disconnect();
+    if ("IntersectionObserver" in window) {
+      videoObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+              const stage = entry.target.closest(".mini-visual-stage");
+              if (stage && stage.classList.contains("is-video-active")) {
+                pauseDemoStage(stage);
+              }
+            }
+          });
+        },
+        { threshold: 0.08 }
+      );
+      document
+        .querySelectorAll(".project-stage-video")
+        .forEach((v) => videoObserver.observe(v));
+    }
+
     // Card inline demo toggle buttons
     document.querySelectorAll("[data-toggle-demo]").forEach((btn) => {
       if (btn.dataset.demoBound) return;
@@ -1226,24 +1394,47 @@
         const video = stage?.querySelector(".project-stage-video");
         if (!stage || !video) return;
 
-        const isActive = stage.classList.toggle("is-video-active");
-        btn.classList.toggle("is-active", isActive);
-        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        const willActivate = !stage.classList.contains("is-video-active");
+        if (willActivate) {
+          stopAllInlineDemos(stage);
+          stage.classList.add("is-video-active", "is-video-loading");
+          btn.classList.add("is-active");
+          btn.setAttribute("aria-pressed", "true");
 
-        if (isActive) {
+          if (!video.dataset.videoEventsBound) {
+            video.dataset.videoEventsBound = "1";
+            video.addEventListener("playing", () =>
+              stage.classList.remove("is-video-loading")
+            );
+            video.addEventListener("waiting", () => {
+              if (stage.classList.contains("is-video-active")) {
+                stage.classList.add("is-video-loading");
+              }
+            });
+            video.addEventListener("error", () => {
+              pauseDemoStage(stage);
+              showToast(t("work.videoUnsupported"));
+            });
+          }
+
           if (!video.getAttribute("src") && video.dataset.videoSrc) {
             video.setAttribute("src", video.dataset.videoSrc);
             bindVideoStartOffset(video, Number(video.dataset.videoStart || 0));
+          } else if (video.readyState >= 3) {
+            stage.classList.remove("is-video-loading");
           }
-          video.play().catch(() => {});
+
+          video.play().catch(() => {
+            stage.classList.remove("is-video-loading");
+          });
         } else {
-          video.pause();
+          pauseDemoStage(stage);
         }
         ambientAudio.playTick(620);
       });
     });
 
-    // Card click & keyboard activation -> open Project Detail Modal
+    // Click empty card surface / trigger buttons -> open Project Detail Modal
     document.querySelectorAll(".project-card").forEach((card) => {
       if (card.dataset.modalBound) return;
       card.dataset.modalBound = "1";
@@ -1256,13 +1447,6 @@
         }
         e.preventDefault();
         openProjectModal(card.dataset.projectId);
-      });
-      card.addEventListener("keydown", (e) => {
-        if (e.target !== card) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openProjectModal(card.dataset.projectId);
-        }
       });
     });
   };
@@ -1522,6 +1706,37 @@
     renderSpotlightPreview(spotlightItems[spotlightSelectedIndex]);
   };
 
+  const FOCUSABLE_SEL =
+    'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  const trapModalFocus = (e, container) => {
+    if (e.key !== "Tab" || !container) return;
+    const focusables = Array.from(container.querySelectorAll(FOCUSABLE_SEL)).filter(
+      (el) => el.offsetParent !== null
+    );
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const setModalActiveState = (isActive) => {
+    document.body.classList.toggle("modal-open", isActive);
+    if (lenisInstance) {
+      if (isActive) lenisInstance.stop();
+      else lenisInstance.start();
+    }
+    if (typeof window.__setSculpturePaused === "function") {
+      window.__setSculpturePaused(isActive);
+    }
+  };
+
   const renderSpotlightPreview = (item) => {
     const previewEl = document.getElementById("spotlight-preview");
     if (!previewEl) return;
@@ -1533,9 +1748,22 @@
       return;
     }
 
-    const visualStage = item.visual
-      ? `<div class="spotlight-preview-visual">${buildMiniVisualMarkup(item.visual, item.group)}</div>`
-      : `<div class="spotlight-preview-visual"><i data-lucide="${escapeHtml(item.icon)}" style="width:28px;height:28px;color:var(--cyan);"></i></div>`;
+    const matchedProj = item.projectId
+      ? DATA.projects.find((p) => p.id === item.projectId)
+      : null;
+
+    let visualStage;
+    if (matchedProj && matchedProj.videoPoster) {
+      visualStage = `<div class="spotlight-preview-visual spotlight-preview-visual--media">
+        ${renderPosterPicture(matchedProj.videoPoster, `${item.title} preview`, "project-stage-poster")}
+        <div class="project-stage-scrim" aria-hidden="true"></div>
+        <span class="mini-visual-badge">${formatBiDiText(item.group)}</span>
+      </div>`;
+    } else if (item.visual) {
+      visualStage = `<div class="spotlight-preview-visual">${buildMiniVisualMarkup(item.visual, item.group)}</div>`;
+    } else {
+      visualStage = `<div class="spotlight-preview-visual"><i data-lucide="${escapeHtml(item.icon)}" style="width:28px;height:28px;color:var(--cyan);"></i></div>`;
+    }
 
     const actionLabel = item.projectId
       ? item.url
@@ -1563,11 +1791,30 @@
          </button>`
       : "";
 
+    const titleLogo = matchedProj
+      ? renderProjectLogo(matchedProj, "project-logo-badge--sm")
+      : "";
+
+    const previewTech =
+      matchedProj && matchedProj.tech && matchedProj.tech.length
+        ? `<div class="project-tech-pills">${matchedProj.tech
+            .slice(0, 3)
+            .map(
+              (tag) =>
+                `<span class="project-tech-pill" dir="ltr" translate="no">${escapeHtml(tag)}</span>`
+            )
+            .join("")}</div>`
+        : "";
+
     previewEl.innerHTML = `
       ${visualStage}
-      <div>
-        <h4 class="spotlight-preview-title">${formatBiDiText(item.title)}</h4>
+      <div class="spotlight-preview-head">
+        <div class="project-title-left">
+          ${titleLogo}
+          <h4 class="spotlight-preview-title">${formatBiDiText(item.title)}</h4>
+        </div>
         <p class="spotlight-preview-desc">${formatBiDiText(item.description)}</p>
+        ${previewTech}
       </div>
       ${pendingNote}
       <div class="spotlight-preview-actions">
@@ -1591,7 +1838,7 @@
     const detBtn = document.getElementById("sp-preview-details");
     if (detBtn && item.projectId) {
       detBtn.addEventListener("click", () => {
-        closeSpotlight();
+        closeSpotlight(false);
         openProjectModal(item.projectId);
       });
     }
@@ -1619,7 +1866,7 @@
     const desc = proj.description[currentLang] || proj.description.en;
     const actionLabel = proj.actionLabel[currentLang] || proj.actionLabel.en;
     const highlights = (proj.highlights && proj.highlights[currentLang]) || [];
-    const hasVideo = Boolean(proj.video && proj.video.trim());
+    const hasVideo = Boolean(proj.video && proj.video.trim()) && supportsWebMVideo;
     const showVideo = hasVideo && modeOverride !== "visual";
 
     win.setAttribute("data-accent", proj.accent || "indigo");
@@ -1661,7 +1908,9 @@
       : "";
 
     const stageContent = showVideo
-      ? `<video id="pm-video" class="project-modal-video" src="${escapeHtml(proj.video)}" ${proj.videoPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} autoplay muted loop playsinline controls preload="metadata"></video>`
+      ? `<video id="pm-video" class="project-modal-video" src="${escapeHtml(proj.video)}" autoplay muted loop playsinline controls preload="metadata"></video>`
+      : proj.videoPoster
+      ? `${renderPosterPicture(proj.videoPoster, `${title} UI preview`, "project-stage-poster")}<div class="project-stage-scrim" aria-hidden="true"></div>`
       : buildMiniVisualMarkup(proj.visual, null, proj.status);
 
     const highlightsHtml = highlights.length
@@ -1756,24 +2005,32 @@
     const proj = DATA.projects.find((p) => p.id === projectId && isProjectVisible(p));
     if (!overlay || !proj) return;
 
+    if (!activeModalProjectId && document.activeElement instanceof HTMLElement) {
+      lastFocusedEl = document.activeElement;
+    }
+    stopAllInlineDemos();
     closeMobileNav();
     activeModalProjectId = projectId;
     renderProjectModal(proj);
     overlay.hidden = false;
-    if (lenisInstance) lenisInstance.stop();
+    setModalActiveState(true);
     ambientAudio.playTick(630);
     requestAnimationFrame(() => {
       document.getElementById("pm-close")?.focus();
     });
   };
 
-  const closeProjectModal = () => {
+  const closeProjectModal = (restoreFocus = true) => {
     const overlay = document.getElementById("project-modal-overlay");
     if (!overlay || overlay.hidden) return;
     document.getElementById("pm-video")?.pause();
     activeModalProjectId = null;
     overlay.hidden = true;
-    if (lenisInstance) lenisInstance.start();
+    setModalActiveState(false);
+    if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+    lastFocusedEl = null;
   };
 
   const openSpotlight = () => {
@@ -1781,23 +2038,31 @@
     const input = document.getElementById("spotlight-input");
     if (!overlay || !input) return;
 
+    if (document.activeElement instanceof HTMLElement) {
+      lastFocusedEl = document.activeElement;
+    }
+    stopAllInlineDemos();
     closeMobileNav();
     spotlightOpen = true;
     spotlightSelectedIndex = 0;
     overlay.hidden = false;
     input.value = "";
     renderSpotlightList("");
-    if (lenisInstance) lenisInstance.stop();
+    setModalActiveState(true);
     requestAnimationFrame(() => input.focus());
     ambientAudio.playTick(620);
   };
 
-  const closeSpotlight = () => {
+  const closeSpotlight = (restoreFocus = true) => {
     const overlay = document.getElementById("spotlight-overlay");
     if (!overlay || overlay.hidden) return;
     spotlightOpen = false;
     overlay.hidden = true;
-    if (lenisInstance) lenisInstance.start();
+    setModalActiveState(false);
+    if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
+    lastFocusedEl = null;
   };
 
   // --------------------------------------------------------------------------
@@ -2044,6 +2309,10 @@
       }
 
       if (activeModalProjectId) {
+        if (e.key === "Tab") {
+          trapModalFocus(e, document.getElementById("project-modal-window"));
+          return;
+        }
         if (e.key === "Escape") {
           e.preventDefault();
           closeProjectModal();
@@ -2051,8 +2320,9 @@
           const list = DATA.projects.filter(isProjectVisible);
           const idx = list.findIndex((p) => p.id === activeModalProjectId);
           if (idx >= 0) {
-            const step = e.key === "ArrowRight" ? 1 : -1;
-            const next = list[(idx + step + list.length) % list.length];
+            const isRtl = document.documentElement.dir === "rtl";
+            const forward = e.key === "ArrowRight" ? (isRtl ? -1 : 1) : (isRtl ? 1 : -1);
+            const next = list[(idx + forward + list.length) % list.length];
             openProjectModal(next.id);
           }
         }
@@ -2060,6 +2330,11 @@
       }
 
       if (!spotlightOpen) return;
+
+      if (e.key === "Tab") {
+        trapModalFocus(e, document.querySelector(".spotlight-window"));
+        return;
+      }
 
       if (e.key === "Escape") {
         e.preventDefault();
