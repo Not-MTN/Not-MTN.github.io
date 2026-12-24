@@ -187,8 +187,8 @@
         }
       } catch (_) {}
     };
-    if (videoEl.readyState >= 1) applyStart();
-    else videoEl.addEventListener("loadedmetadata", applyStart, { once: true });
+    if (videoEl.readyState >= 3) applyStart();
+    else videoEl.addEventListener("canplay", applyStart, { once: true });
   };
 
   const showToast = (msg) => {
@@ -1079,13 +1079,22 @@
       : "";
 
     const hasVideo = Boolean(proj.video && proj.video.trim());
+    const hasPoster = Boolean(proj.videoPoster && proj.videoPoster.trim());
+    const posterMarkup = hasPoster
+      ? `<img src="${escapeHtml(proj.videoPoster)}" alt="${escapeHtml(title)} preview" class="project-stage-poster" loading="lazy" decoding="async" />
+         <div class="project-stage-scrim" aria-hidden="true"></div>`
+      : "";
     const videoMarkup = hasVideo
-      ? `<video class="project-stage-video" muted loop playsinline preload="none" ${proj.videoPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} data-video-src="${escapeHtml(proj.video)}" data-video-start="${proj.videoStart || 0}"></video>
+      ? `<video class="project-stage-video" muted loop playsinline preload="none" ${hasPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} data-video-src="${escapeHtml(proj.video)}" data-video-start="${proj.videoStart || 0}"></video>
          <button type="button" class="demo-toggle-pill tactile" data-toggle-demo aria-pressed="false">
            <i data-lucide="play" class="icon-xs"></i>
            <span>${escapeHtml(t("work.watchDemo"))}</span>
          </button>`
       : "";
+
+    const stageInner = hasPoster
+      ? `${buildMiniVisualMarkup("none", isFeatured ? bucketTitle : null, proj.status)}${posterMarkup}${videoMarkup}`
+      : `${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null, proj.status)}${videoMarkup}`;
 
     const techPills = (proj.tech || [])
       .slice(0, 3)
@@ -1111,8 +1120,7 @@
         aria-label="${escapeHtml(title)} — ${escapeHtml(t("work.detailsBtn"))}"
       >
         <div class="mini-visual-stage">
-          ${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null, proj.status)}
-          ${videoMarkup}
+          ${stageInner}
         </div>
         <div class="project-body">
           <div class="project-title-row">

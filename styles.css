@@ -1511,11 +1511,11 @@ html[lang="fa"] .now-row dt {
 }
 
 .project-card--featured .mini-visual-stage {
-  height: 134px;
+  height: 158px;
 }
 
 .project-card--index-compact .mini-visual-stage {
-  height: 118px;
+  height: 146px;
 }
 
 .mini-visual-stage > canvas,
@@ -1531,12 +1531,12 @@ html[lang="fa"] .now-row dt {
   inset-inline-end: 10px;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(7, 7, 12, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(7, 7, 12, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   color: var(--text-secondary);
-  z-index: 2;
+  z-index: 3;
 }
 
 .project-status-pill {
@@ -1548,12 +1548,12 @@ html[lang="fa"] .now-row dt {
   gap: 6px;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(7, 7, 12, 0.76);
+  background: rgba(7, 7, 12, 0.82);
   border: 1px solid var(--card-accent-border, rgba(255, 255, 255, 0.12));
   font-family: var(--font-mono);
   font-size: 0.66rem;
   color: var(--text-primary);
-  z-index: 2;
+  z-index: 3;
 }
 
 html[lang="fa"] .project-status-pill {
@@ -1635,6 +1635,34 @@ html[lang="fa"] .project-status-pill {
   justify-content: center;
 }
 
+.project-stage-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  opacity: 0.92;
+  transition: transform 0.45s var(--ease-out-expo), opacity 0.28s ease;
+  z-index: 0;
+}
+
+.project-stage-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 7, 12, 0.42) 0%, rgba(7, 7, 12, 0.14) 45%, rgba(7, 7, 12, 0.72) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover .project-stage-poster {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
 .project-stage-video {
   position: absolute;
   inset: 0;
@@ -1644,7 +1672,7 @@ html[lang="fa"] .project-status-pill {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.28s ease;
-  z-index: 1;
+  z-index: 2;
   background: #07070c;
 }
 
