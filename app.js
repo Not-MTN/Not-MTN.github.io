@@ -3,12 +3,13 @@
  * PORTFOLIO APPLICATION LOGIC (@Not-MTN)
  * ============================================================================
  * Handles:
- *  - Bilingual EN / FA (RTL) rendering & localStorage persistence
- *  - Project spotlights, bucket filtering & live animated mini-visuals
- *  - Lenis Smooth Scroll + GSAP ScrollTrigger reveals & chapter progress
- *  - Cmd+K / Ctrl+K Spotlight command launcher with keyboard navigation
- *  - Web Audio synthesized ambient pad + subtle UI ticks (OFF by default)
- *  - Magnetic buttons & cursor-tracking card spotlight sheen
+ *  - Device capability tiering (high / medium / low) + early FPS probe
+ *  - Bilingual EN / FA (RTL) rendering, BiDi <bdi> isolation & font-ready refresh
+ *  - Centralized idle-pausing rAF PointerEngine (spotlight, tilt, magnetic, dot)
+ *  - Tactile press detents, pooled pointer-origin ripples & copy micro-feedback
+ *  - Cmd+K / Ctrl+K Spotlight launcher & mobile quick-jump drawer
+ *  - Web Audio synthesized ambient pad + micro UI ticks (OFF by default)
+ *  - IntersectionObserver + visibility-aware animated mini-visual canvases
  */
 
 (function () {
@@ -25,6 +26,56 @@
   ).matches;
 
   // --------------------------------------------------------------------------
+  // DEVICE CAPABILITY TIER
+  // --------------------------------------------------------------------------
+  const detectTier = () => {
+    if (prefersReducedMotion) return "low";
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 4;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    if (saveData || cores <= 2 || mem <= 2) return "low";
+    if (cores <= 4 || mem <= 4 || window.innerWidth < 768) return "medium";
+    return "high";
+  };
+
+  let deviceTier = detectTier();
+  window.__DEVICE_TIER = deviceTier;
+
+  const applyTierClass = (tier) => {
+    document.body.classList.remove("tier-high", "tier-medium", "tier-low");
+    document.body.classList.add(`tier-${tier}`);
+    deviceTier = tier;
+    window.__DEVICE_TIER = tier;
+  };
+  applyTierClass(deviceTier);
+
+  // Lightweight FPS probe after shader warmup (steps high -> medium if GPU is under load)
+  const runEarlyFpsProbe = () => {
+    if (deviceTier !== "high" || prefersReducedMotion) return;
+    setTimeout(() => {
+      if (document.hidden || deviceTier !== "high") return;
+      let frames = 0;
+      const start = performance.now();
+      const tick = (now) => {
+        if (document.hidden) return;
+        frames++;
+        if (frames < 40) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        const avgDelta = (now - start) / frames;
+        if (avgDelta > 45) {
+          applyTierClass("medium");
+          if (typeof window.__setSculptureTierMedium === "function") {
+            window.__setSculptureTierMedium();
+          }
+        }
+      };
+      requestAnimationFrame(tick);
+    }, 2000);
+  };
+
+  // --------------------------------------------------------------------------
   // STATE
   // --------------------------------------------------------------------------
   const STORAGE_KEY = "notmtn_lang";
@@ -33,6 +84,7 @@
   let activeAskId = DATA.copy.en.about.askTopics[0]?.id || null;
   let lenisInstance = null;
   let toastTimer = null;
+  let mobileMenuOpen = false;
 
   // Spotlight state
   let spotlightOpen = false;
@@ -40,7 +92,7 @@
   let spotlightSelectedIndex = 0;
 
   // --------------------------------------------------------------------------
-  // HELPERS
+  // HELPERS & BIDI ISOLATION
   // --------------------------------------------------------------------------
   const t = (path) => {
     const parts = path.split(".");
@@ -59,6 +111,28 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+  // Wraps embedded Latin tokens, handles, emails, shortcuts & brands in <bdi dir="ltr" translate="no">
+  const BIDI_TOKEN_RE =
+    /(@[A-Za-z0-9_-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|⌘K|[A-Za-z](?:[A-Za-z0-9_.\-/]*[A-Za-z0-9])?(?:\s+(?:\/|\+|&)?\s*[A-Za-z0-9][A-Za-z0-9_.\-/]*)*)/g;
+
+  const formatBiDiText = (text) => {
+    const str = String(text ?? "");
+    if (currentLang !== "fa") return escapeHtml(str);
+    let out = "";
+    let lastIdx = 0;
+    for (const m of str.matchAll(BIDI_TOKEN_RE)) {
+      if (m.index > lastIdx) {
+        out += escapeHtml(str.slice(lastIdx, m.index));
+      }
+      out += `<bdi dir="ltr" translate="no">${escapeHtml(m[0])}</bdi>`;
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < str.length) {
+      out += escapeHtml(str.slice(lastIdx));
+    }
+    return out;
+  };
+
   const isProjectVisible = (proj) => {
     if (proj.visible === false) return false;
     if (
@@ -71,7 +145,9 @@
   };
 
   const resolveProjectUrls = (proj) => {
-    const liveUrl = proj.liveUrlKey ? (DATA.urls[proj.liveUrlKey] || "").trim() : "";
+    const liveUrl = proj.liveUrlKey
+      ? (DATA.urls[proj.liveUrlKey] || "").trim()
+      : "";
     const keyUrl = proj.urlKey ? (DATA.urls[proj.urlKey] || "").trim() : "";
     const repoUrl = (proj.repoUrl || "").trim();
     const primaryUrl = repoUrl || keyUrl || liveUrl;
@@ -83,7 +159,7 @@
     const msgEl = document.getElementById("toast-message");
     if (!toast || !msgEl) return;
 
-    msgEl.textContent = msg;
+    msgEl.innerHTML = formatBiDiText(msg);
     toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -95,9 +171,11 @@
     const target = document.querySelector(selector);
     if (!target) return;
     if (lenisInstance) {
-      lenisInstance.scrollTo(target, { offset: -64, duration: 1.05 });
+      lenisInstance.scrollTo(target, { offset: -72, duration: 1.0 });
     } else {
-      target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
     }
   };
 
@@ -108,13 +186,21 @@
   };
 
   const refreshScrollTriggers = () => {
-    if (window.ScrollTrigger) {
-      requestAnimationFrame(() => {
-        window.ScrollTrigger.refresh();
-      });
-    }
-    if (typeof window.__refreshSculptureLayout === "function") {
-      window.__refreshSculptureLayout();
+    const doRefresh = () => {
+      if (window.ScrollTrigger) {
+        requestAnimationFrame(() => {
+          window.ScrollTrigger.refresh();
+        });
+      }
+      if (typeof window.__refreshSculptureLayout === "function") {
+        window.__refreshSculptureLayout();
+      }
+    };
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(doRefresh).catch(doRefresh);
+    } else {
+      doRefresh();
     }
   };
 
@@ -125,8 +211,6 @@
     let ctx = null;
     let masterGain = null;
     let isPlaying = false;
-    let nodes = [];
-    let lfo = null;
 
     const initContext = () => {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -143,8 +227,7 @@
         filter.Q.value = 0.9;
         filter.connect(masterGain);
 
-        // Slow LFO sweeping the warm filter
-        lfo = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
         lfo.type = "sine";
         lfo.frequency.value = 0.07;
@@ -153,7 +236,6 @@
         lfoGain.connect(filter.frequency);
         lfo.start();
 
-        // Warm dark-ambient chord (D2, A2, E3, F3)
         const voices = [
           { freq: 73.42, type: "sine", gain: 0.36, detune: -4 },
           { freq: 110.0, type: "triangle", gain: 0.18, detune: 3 },
@@ -161,7 +243,7 @@
           { freq: 174.61, type: "sine", gain: 0.12, detune: 5 },
         ];
 
-        nodes = voices.map((v) => {
+        voices.forEach((v) => {
           const osc = ctx.createOscillator();
           const g = ctx.createGain();
           osc.type = v.type;
@@ -171,7 +253,6 @@
           osc.connect(g);
           g.connect(filter);
           osc.start();
-          return { osc, g };
         });
       }
       return true;
@@ -187,10 +268,10 @@
       masterGain.gain.setValueAtTime(masterGain.gain.value, now);
 
       if (!isPlaying) {
-        masterGain.gain.linearRampToValueAtTime(0.085, now + 1.1);
+        masterGain.gain.linearRampToValueAtTime(0.085, now + 1.0);
         isPlaying = true;
       } else {
-        masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.55);
+        masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.5);
         isPlaying = false;
       }
       return isPlaying;
@@ -206,7 +287,7 @@
       osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.045);
 
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.024, now + 0.006);
+      g.gain.linearRampToValueAtTime(0.022, now + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
 
       osc.connect(g);
@@ -225,11 +306,220 @@
   })();
 
   // --------------------------------------------------------------------------
+  // TACTILE PRESS DETENT & POINTER-ORIGIN RIPPLE
+  // --------------------------------------------------------------------------
+  const setupTactileFeedback = () => {
+    let activePressedEl = null;
+
+    const releasePressed = () => {
+      if (activePressedEl) {
+        activePressedEl.classList.remove("is-pressed");
+        activePressedEl = null;
+      }
+    };
+
+    document.addEventListener("pointerdown", (e) => {
+      const target = e.target.closest(".tactile");
+      if (!target) return;
+      releasePressed();
+      activePressedEl = target;
+      target.classList.add("is-pressed");
+
+      if (
+        !prefersReducedMotion &&
+        deviceTier !== "low" &&
+        target.classList.contains("ripple-host")
+      ) {
+        const rect = target.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 1.9;
+        const ripple = document.createElement("span");
+        ripple.className = "pointer-ripple";
+        ripple.style.width = `${size}px`;
+        ripple.style.height = `${size}px`;
+        ripple.style.left = `${e.clientX - rect.left}px`;
+        ripple.style.top = `${e.clientY - rect.top}px`;
+        target.appendChild(ripple);
+
+        const clean = () => ripple.remove();
+        ripple.addEventListener("animationend", clean, { once: true });
+        setTimeout(clean, 550);
+      }
+    });
+
+    document.addEventListener("pointerup", releasePressed);
+    document.addEventListener("pointercancel", releasePressed);
+    window.addEventListener("blur", releasePressed);
+  };
+
+  // --------------------------------------------------------------------------
+  // CENTRALIZED IDLE-PAUSING rAF POINTER ENGINE
+  // --------------------------------------------------------------------------
+  const PointerEngine = (() => {
+    if (!isDesktopPointer || prefersReducedMotion) {
+      return { init: () => {}, refresh: () => {} };
+    }
+
+    let rafId = null;
+    let activeCard = null;
+    let activeMagnetic = null;
+    let pointerVisible = false;
+
+    const target = { x: -100, y: -100 };
+    const current = { x: -100, y: -100 };
+    const magTarget = { x: 0, y: 0 };
+    const magCurrent = { x: 0, y: 0 };
+
+    const dot = document.getElementById("pointer-dot");
+
+    const step = () => {
+      rafId = null;
+      const dx = target.x - current.x;
+      const dy = target.y - current.y;
+      current.x += dx * 0.24;
+      current.y += dy * 0.24;
+
+      if (dot && deviceTier === "high" && pointerVisible) {
+        dot.style.transform = `translate3d(${(current.x - 5).toFixed(1)}px, ${(
+          current.y - 5
+        ).toFixed(1)}px, 0)`;
+      }
+
+      if (activeCard) {
+        const rect = activeCard.getBoundingClientRect();
+        const lx = current.x - rect.left;
+        const ly = current.y - rect.top;
+        activeCard.style.setProperty("--mx", `${lx.toFixed(1)}px`);
+        activeCard.style.setProperty("--my", `${ly.toFixed(1)}px`);
+
+        if (
+          deviceTier === "high" &&
+          activeCard.classList.contains("project-card--featured")
+        ) {
+          const nx = (lx / Math.max(rect.width, 1) - 0.5) * 2;
+          const ny = (ly / Math.max(rect.height, 1) - 0.5) * 2;
+          activeCard.style.setProperty("--rx", `${(-ny * 2.2).toFixed(2)}deg`);
+          activeCard.style.setProperty("--ry", `${(nx * 2.4).toFixed(2)}deg`);
+        }
+      }
+
+      let magSettled = true;
+      if (activeMagnetic) {
+        const mdx = magTarget.x - magCurrent.x;
+        const mdy = magTarget.y - magCurrent.y;
+        magCurrent.x += mdx * 0.28;
+        magCurrent.y += mdy * 0.28;
+        activeMagnetic.style.transform = `translate3d(${magCurrent.x.toFixed(
+          2
+        )}px, ${magCurrent.y.toFixed(2)}px, 0)`;
+        magSettled = Math.abs(mdx) < 0.04 && Math.abs(mdy) < 0.04;
+      }
+
+      const pointerSettled = Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05;
+      if ((!pointerSettled || !magSettled) && !document.hidden) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId && !document.hidden && deviceTier !== "low") {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    const resetTilt = (card) => {
+      if (!card) return;
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    };
+
+    const init = () => {
+      document.addEventListener(
+        "pointermove",
+        (e) => {
+          if (e.pointerType !== "mouse" || deviceTier === "low") return;
+          target.x = e.clientX;
+          target.y = e.clientY;
+          if (!pointerVisible) {
+            pointerVisible = true;
+            current.x = e.clientX;
+            current.y = e.clientY;
+          }
+
+          const card = e.target.closest(".spotlight-card");
+          if (card !== activeCard) {
+            resetTilt(activeCard);
+            activeCard = card;
+          }
+
+          const mag = e.target.closest(".magnetic");
+          if (mag !== activeMagnetic) {
+            if (activeMagnetic) activeMagnetic.style.transform = "";
+            activeMagnetic = mag;
+            magCurrent.x = 0;
+            magCurrent.y = 0;
+          }
+
+          if (activeMagnetic) {
+            const rect = activeMagnetic.getBoundingClientRect();
+            const rawX = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+            const rawY = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+            magTarget.x = Math.max(-7, Math.min(7, rawX));
+            magTarget.y = Math.max(-7, Math.min(7, rawY));
+          }
+
+          if (dot && deviceTier === "high") {
+            const overInput = Boolean(
+              e.target.closest("input, textarea, select")
+            );
+            const overInteractive = Boolean(
+              e.target.closest("a, button, [role='tab'], [role='option']")
+            );
+            const overText =
+              !overInteractive &&
+              Boolean(
+                e.target.closest(
+                  "p, h1, h2, h3, h4, dt, dd, .contact-value, .status-text, .timeline-text"
+                )
+              );
+
+            dot.classList.toggle("is-visible", !overInput);
+            dot.classList.toggle("is-interactive", overInteractive);
+            dot.classList.toggle("is-text", overText);
+          }
+
+          schedule();
+        },
+        { passive: true }
+      );
+
+      document.addEventListener("pointerleave", () => {
+        pointerVisible = false;
+        if (dot) dot.classList.remove("is-visible", "is-interactive", "is-text");
+        resetTilt(activeCard);
+        activeCard = null;
+        if (activeMagnetic) {
+          activeMagnetic.style.transform = "";
+          activeMagnetic = null;
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      });
+    };
+
+    return { init, refresh: () => {} };
+  })();
+
+  // --------------------------------------------------------------------------
   // MINI-VISUALS FOR PROJECT CARDS & SPOTLIGHT PREVIEW
   // --------------------------------------------------------------------------
   const buildMiniVisualMarkup = (visualKey, badgeText) => {
     const badge = badgeText
-      ? `<span class="mini-visual-badge">${escapeHtml(badgeText)}</span>`
+      ? `<span class="mini-visual-badge">${formatBiDiText(badgeText)}</span>`
       : "";
 
     switch (visualKey) {
@@ -282,53 +572,20 @@
     }
   };
 
-  // Canvas animation manager for mini-visuals
-  const miniCanvasSet = new Set();
+  // Visibility-aware Canvas Manager (IntersectionObserver + tab visibility)
+  const visibleCanvases = new Set();
+  let canvasObserver = null;
   let macroInterval = null;
-
-  const setupMiniVisualControllers = () => {
-    miniCanvasSet.clear();
-    document.querySelectorAll(".mv-canvas").forEach((canvas) => {
-      miniCanvasSet.add(canvas);
-    });
-
-    // Interactive macro key hover/pulse
-    document.querySelectorAll(".mv-macro-grid").forEach((grid) => {
-      const keys = Array.from(grid.querySelectorAll(".mv-macro-key"));
-      keys.forEach((key) => {
-        key.addEventListener("mouseenter", () => {
-          keys.forEach((k) => k.classList.remove("is-lit"));
-          key.classList.add("is-lit");
-          ambientAudio.playTick(680);
-        });
-      });
-    });
-
-    clearInterval(macroInterval);
-    if (!prefersReducedMotion) {
-      let step = 0;
-      macroInterval = setInterval(() => {
-        document.querySelectorAll(".mv-macro-grid").forEach((grid) => {
-          if (grid.matches(":hover")) return;
-          const keys = grid.querySelectorAll(".mv-macro-key");
-          keys.forEach((k) => k.classList.remove("is-lit"));
-          if (keys.length) {
-            keys[step % keys.length].classList.add("is-lit");
-            keys[(step + 5) % keys.length].classList.add("is-lit");
-          }
-        });
-        step++;
-      }, 1150);
-    }
-  };
+  let mvRafId = null;
 
   const drawMiniCanvas = (canvas, timeSec) => {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w === 0 || h === 0) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(rect.width * dpr);
-    const targetH = Math.round(rect.height * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, deviceTier === "high" ? 2 : 1.5);
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -337,15 +594,13 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const w = rect.width;
-    const h = rect.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const kind = canvas.dataset.mv;
 
     if (kind === "waveform") {
-      const bars = 26;
+      const bars = 24;
       const gap = 4;
       const totalW = bars * 4 + (bars - 1) * gap;
       const startX = (w - totalW) / 2;
@@ -361,7 +616,11 @@
         grad.addColorStop(1, "rgba(99, 102, 241, 0.65)");
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.roundRect(x, y, 4, barH, 2);
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(x, y, 4, barH, 2);
+        } else {
+          ctx.rect(x, y, 4, barH);
+        }
         ctx.fill();
       }
     } else if (kind === "graph") {
@@ -412,15 +671,14 @@
 
       ctx.strokeStyle =
         kind === "relay"
-          ? "rgba(52, 211, 153, 0.38)"
-          : "rgba(34, 211, 238, 0.38)";
+          ? "rgba(52, 211, 153, 0.42)"
+          : "rgba(34, 211, 238, 0.42)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(nodes[0].x, nodes[0].y);
       ctx.quadraticCurveTo(w * 0.5, h * 0.12, nodes[2].x, nodes[2].y);
       ctx.stroke();
 
-      // Traveling encrypted packet dot
       const prog = (timeSec * 0.48) % 1;
       const inv = 1 - prog;
       const px =
@@ -446,17 +704,86 @@
     }
   };
 
-  let miniVisualStart = performance.now();
+  const miniVisualStart = performance.now();
   const animateMiniVisuals = (now) => {
-    const tSec = prefersReducedMotion ? 1.2 : (now - miniVisualStart) * 0.001;
-    miniCanvasSet.forEach((canvas) => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.bottom >= -40 && rect.top <= window.innerHeight + 40) {
-        drawMiniCanvas(canvas, tSec);
-      }
+    mvRafId = null;
+    if (document.hidden) return;
+    const tSec =
+      prefersReducedMotion || deviceTier === "low"
+        ? 1.2
+        : (now - miniVisualStart) * 0.001;
+
+    visibleCanvases.forEach((canvas) => {
+      drawMiniCanvas(canvas, tSec);
     });
-    if (!prefersReducedMotion) {
-      requestAnimationFrame(animateMiniVisuals);
+
+    if (
+      !prefersReducedMotion &&
+      deviceTier !== "low" &&
+      visibleCanvases.size > 0
+    ) {
+      mvRafId = requestAnimationFrame(animateMiniVisuals);
+    }
+  };
+
+  const kickMiniVisuals = () => {
+    if (!mvRafId && !document.hidden) {
+      mvRafId = requestAnimationFrame(animateMiniVisuals);
+    }
+  };
+
+  const setupMiniVisualControllers = () => {
+    visibleCanvases.clear();
+    if (canvasObserver) canvasObserver.disconnect();
+
+    const canvases = document.querySelectorAll(".mv-canvas");
+    if ("IntersectionObserver" in window) {
+      canvasObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              visibleCanvases.add(entry.target);
+            } else {
+              visibleCanvases.delete(entry.target);
+            }
+          });
+          if (visibleCanvases.size > 0) kickMiniVisuals();
+        },
+        { rootMargin: "60px 0px" }
+      );
+      canvases.forEach((c) => canvasObserver.observe(c));
+    } else {
+      canvases.forEach((c) => visibleCanvases.add(c));
+      kickMiniVisuals();
+    }
+
+    document.querySelectorAll(".mv-macro-grid").forEach((grid) => {
+      const keys = Array.from(grid.querySelectorAll(".mv-macro-key"));
+      keys.forEach((key) => {
+        key.addEventListener("mouseenter", () => {
+          keys.forEach((k) => k.classList.remove("is-lit"));
+          key.classList.add("is-lit");
+          ambientAudio.playTick(680);
+        });
+      });
+    });
+
+    clearInterval(macroInterval);
+    if (!prefersReducedMotion && deviceTier !== "low") {
+      let step = 0;
+      macroInterval = setInterval(() => {
+        if (document.hidden) return;
+        document.querySelectorAll(".mv-macro-grid").forEach((grid) => {
+          if (grid.matches(":hover")) return;
+          const keys = grid.querySelectorAll(".mv-macro-key");
+          keys.forEach((k) => k.classList.remove("is-lit"));
+          if (keys.length) {
+            keys[step % keys.length].classList.add("is-lit");
+            keys[(step + 5) % keys.length].classList.add("is-lit");
+          }
+        });
+        step++;
+      }, 1250);
     }
   };
 
@@ -471,6 +798,11 @@
         el.textContent = val;
       }
     });
+
+    const statusEl = document.getElementById("hero-status-text");
+    if (statusEl) {
+      statusEl.innerHTML = formatBiDiText(t("hero.statusText"));
+    }
 
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute("content", t("meta.description"));
@@ -509,14 +841,7 @@
     if (paraContainer) {
       const paragraphs = t("about.paragraphs");
       paraContainer.innerHTML = paragraphs
-        .map((p) => {
-          // Wrap @Not-MTN in ltr isolate when in Persian
-          const html = escapeHtml(p).replace(
-            /@Not-MTN/g,
-            '<span dir="ltr">@Not-MTN</span>'
-          );
-          return `<p>${html}</p>`;
-        })
+        .map((p) => `<p>${formatBiDiText(p)}</p>`)
         .join("");
     }
 
@@ -528,7 +853,7 @@
           (r) => `
         <div class="now-row">
           <dt>${escapeHtml(r.label)}</dt>
-          <dd>${escapeHtml(r.value)}</dd>
+          <dd>${formatBiDiText(r.value)}</dd>
         </div>`
         )
         .join("");
@@ -538,15 +863,13 @@
     if (timelineList) {
       timelineList.innerHTML = DATA.timeline
         .map((item) => {
-          const year = currentLang === "fa" && item.yearFa ? item.yearFa : item.year;
-          const text = escapeHtml(item[currentLang]).replace(
-            /@Not-MTN/g,
-            '<span dir="ltr">@Not-MTN</span>'
-          );
+          const year =
+            currentLang === "fa" && item.yearFa ? item.yearFa : item.year;
+          const isLatinYear = currentLang !== "fa" || !item.yearFa;
           return `
           <li class="timeline-item">
-            <span class="timeline-year" dir="ltr">${escapeHtml(year)}</span>
-            <p class="timeline-text">${text}</p>
+            <span class="timeline-year" ${isLatinYear ? 'dir="ltr"' : ""}>${escapeHtml(year)}</span>
+            <p class="timeline-text">${formatBiDiText(item[currentLang])}</p>
           </li>`;
         })
         .join("");
@@ -567,19 +890,19 @@
         (topic) => `
       <button
         type="button"
-        class="ask-chip ${activeAskId === topic.id ? "is-active" : ""}"
+        class="ask-chip tactile ${activeAskId === topic.id ? "is-active" : ""}"
         data-ask-id="${escapeHtml(topic.id)}"
         role="tab"
         aria-selected="${activeAskId === topic.id ? "true" : "false"}"
       >
-        ${escapeHtml(topic.label)}
+        ${formatBiDiText(topic.label)}
       </button>`
       )
       .join("");
 
     const activeTopic = topics.find((item) => item.id === activeAskId);
     if (activeTopic) {
-      answerText.textContent = activeTopic.answer;
+      answerText.innerHTML = formatBiDiText(activeTopic.answer);
       shell.classList.add("is-open");
     } else {
       shell.classList.remove("is-open");
@@ -591,7 +914,7 @@
         const clickedId = btn.dataset.askId;
         activeAskId = activeAskId === clickedId ? null : clickedId;
         renderAskTopics();
-        setTimeout(refreshScrollTriggers, 360);
+        setTimeout(refreshScrollTriggers, 340);
       });
     });
   };
@@ -608,8 +931,8 @@
       proj.actionLabel[currentLang] || proj.actionLabel.en;
 
     const actionHtml = primaryUrl
-      ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic">
-           <span>${escapeHtml(actionLabel)}</span>
+      ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+           <span>${formatBiDiText(actionLabel)}</span>
            <i data-lucide="arrow-up-right" class="icon-xs"></i>
          </a>`
       : `<span class="btn-pending" title="${escapeHtml(t("toasts.urlPending"))}">
@@ -619,7 +942,7 @@
 
     const secondaryLiveHtml =
       liveUrl && liveUrl !== primaryUrl
-        ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic">
+        ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
              <span>${escapeHtml(t("work.liveLink"))}</span>
              <i data-lucide="external-link" class="icon-xs"></i>
            </a>`
@@ -636,10 +959,10 @@
         </div>
         <div class="project-body">
           <div class="project-title-row">
-            <h4 class="project-name" ${isLtrTitle ? 'dir="ltr"' : ""}>${escapeHtml(title)}</h4>
+            <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h4>
           </div>
-          <span class="project-tagline">${escapeHtml(tagline)}</span>
-          <p class="project-desc">${escapeHtml(desc)}</p>
+          <span class="project-tagline">${formatBiDiText(tagline)}</span>
+          <p class="project-desc">${formatBiDiText(desc)}</p>
         </div>
         <div class="project-footer">
           ${actionHtml}
@@ -651,7 +974,6 @@
   const renderProjects = () => {
     const visibleProjects = DATA.projects.filter(isProjectVisible);
 
-    // 1. Flagship Spotlights
     const spotlightsGrid = document.getElementById("spotlights-grid");
     if (spotlightsGrid) {
       const featured = visibleProjects.filter((p) => p.featured);
@@ -660,7 +982,6 @@
         .join("");
     }
 
-    // 2. Filter Pills
     const filterContainer = document.getElementById("project-filters");
     if (filterContainer) {
       const filters = t("work.filters");
@@ -669,10 +990,10 @@
           (f) => `
         <button
           type="button"
-          class="filter-pill ${activeFilter === f.id ? "is-active" : ""}"
+          class="filter-pill tactile ${activeFilter === f.id ? "is-active" : ""}"
           data-filter="${escapeHtml(f.id)}"
         >
-          ${escapeHtml(f.label)}
+          ${formatBiDiText(f.label)}
         </button>`
         )
         .join("");
@@ -684,13 +1005,11 @@
           renderProjects();
           refreshIcons();
           setupMiniVisualControllers();
-          setupMagneticAndSpotlightCards();
           refreshScrollTriggers();
         });
       });
     }
 
-    // 3. Full Index Organized into 3 Buckets
     const bucketsStack = document.getElementById("buckets-stack");
     if (bucketsStack) {
       const bucketOrder = ["services", "bots", "apps"];
@@ -706,10 +1025,12 @@
           <div class="bucket-section" data-bucket="${bucketKey}" ${isHidden ? "hidden" : ""}>
             <div class="bucket-header">
               <div class="bucket-title-wrap">
-                <span class="bucket-badge">${escapeHtml(meta.badge)}</span>
-                <h4 class="bucket-title">${escapeHtml(meta.title)}</h4>
+                <span class="bucket-badge" aria-hidden="true">
+                  <i data-lucide="${escapeHtml(meta.icon || "folder")}" class="icon-xs"></i>
+                </span>
+                <h4 class="bucket-title">${formatBiDiText(meta.title)}</h4>
               </div>
-              <p class="bucket-subtitle">${escapeHtml(meta.subtitle)}</p>
+              <p class="bucket-subtitle">${formatBiDiText(meta.subtitle)}</p>
             </div>
             <div class="bucket-grid">
               ${items.map((p) => renderProjectCard(p, false)).join("")}
@@ -728,10 +1049,10 @@
       .map(
         (group) => `
       <div class="glass-card spotlight-card stack-group-card gs-reveal">
-        <h3 class="stack-group-title">${escapeHtml(group.title)}</h3>
+        <h3 class="stack-group-title">${formatBiDiText(group.title)}</h3>
         <div class="stack-pills">
           ${group.items
-            .map((item) => `<span class="stack-pill" dir="ltr">${escapeHtml(item)}</span>`)
+            .map((item) => `<span class="stack-pill" dir="ltr" translate="no">${escapeHtml(item)}</span>`)
             .join("")}
         </div>
       </div>`
@@ -758,7 +1079,7 @@
     list.innerHTML = active
       .map(
         (s) => `
-      <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic">
+      <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
         <i data-lucide="${escapeHtml(s.icon || "link")}" class="icon-xs"></i>
         <span>${escapeHtml(s.label[currentLang] || s.label.en)}</span>
       </a>`
@@ -783,7 +1104,12 @@
         subtitle: p.tagline[currentLang] || p.tagline.en,
         description: p.description[currentLang] || p.description.en,
         visual: p.visual,
-        icon: p.bucket === "bots" ? "bot" : p.bucket === "services" ? "globe" : "layers",
+        icon:
+          p.bucket === "bots"
+            ? "bot"
+            : p.bucket === "services"
+            ? "globe"
+            : "layers",
         url: primaryUrl,
         liveUrl: liveUrl && liveUrl !== primaryUrl ? liveUrl : "",
         projectId: p.id,
@@ -823,7 +1149,7 @@
         subtitle: t("spotlight.actions.copyEmail.subtitle"),
         description: t("spotlight.actions.copyEmail.description"),
         icon: "mail",
-        keywords: "email copy contact gmail mail",
+        keywords: "email copy contact gmail mail ایمیل کپی",
         run: () => {
           closeSpotlight();
           copyEmail();
@@ -865,7 +1191,6 @@
     renderProjects();
     refreshIcons();
     setupMiniVisualControllers();
-    setupMagneticAndSpotlightCards();
 
     const card =
       document.getElementById(`project-${projectId}`) ||
@@ -913,23 +1238,23 @@
       if (item.group !== lastGroup) {
         lastGroup = item.group;
         htmlParts.push(
-          `<div class="spotlight-group-label">${escapeHtml(item.group)}</div>`
+          `<div class="spotlight-group-label">${formatBiDiText(item.group)}</div>`
         );
       }
       const selected = idx === spotlightSelectedIndex ? "is-selected" : "";
       htmlParts.push(`
         <button
           type="button"
-          class="spotlight-item ${selected}"
+          class="spotlight-item tactile ${selected}"
           data-sp-idx="${idx}"
           role="option"
           aria-selected="${idx === spotlightSelectedIndex ? "true" : "false"}"
         >
           <span class="spotlight-item-left">
             <span class="spotlight-item-icon"><i data-lucide="${escapeHtml(item.icon)}" class="icon-xs"></i></span>
-            <span>
-              <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
-              <span class="spotlight-item-sub">${escapeHtml(item.subtitle)}</span>
+            <span class="spotlight-item-text">
+              <span class="spotlight-item-title">${formatBiDiText(item.title)}</span>
+              <span class="spotlight-item-sub">${formatBiDiText(item.subtitle)}</span>
             </span>
           </span>
           <i data-lucide="corner-down-left" class="icon-xs muted-label"></i>
@@ -996,11 +1321,11 @@
 
     const pendingNote =
       item.projectId && !item.url
-        ? `<p class="spotlight-preview-note">${escapeHtml(t("spotlight.pendingNote"))}</p>`
+        ? `<p class="spotlight-preview-note">${formatBiDiText(t("spotlight.pendingNote"))}</p>`
         : "";
 
     const secondaryLiveBtn = item.liveUrl
-      ? `<a href="${escapeHtml(item.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+      ? `<a href="${escapeHtml(item.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm tactile ripple-host">
            <span>${escapeHtml(t("work.liveLink"))}</span>
            <i data-lucide="external-link" class="icon-xs"></i>
          </a>`
@@ -1009,12 +1334,12 @@
     previewEl.innerHTML = `
       ${visualStage}
       <div>
-        <h4 class="spotlight-preview-title">${escapeHtml(item.title)}</h4>
-        <p class="spotlight-preview-desc">${escapeHtml(item.description)}</p>
+        <h4 class="spotlight-preview-title">${formatBiDiText(item.title)}</h4>
+        <p class="spotlight-preview-desc">${formatBiDiText(item.description)}</p>
       </div>
       ${pendingNote}
       <div class="spotlight-preview-actions">
-        <button type="button" id="sp-preview-run" class="btn btn-primary btn-sm">
+        <button type="button" id="sp-preview-run" class="btn btn-primary btn-sm tactile ripple-host">
           <span>${escapeHtml(actionLabel)}</span>
           <i data-lucide="arrow-up-right" class="icon-xs"></i>
         </button>
@@ -1037,6 +1362,7 @@
     const input = document.getElementById("spotlight-input");
     if (!overlay || !input) return;
 
+    closeMobileNav();
     spotlightOpen = true;
     spotlightSelectedIndex = 0;
     overlay.hidden = false;
@@ -1056,55 +1382,34 @@
   };
 
   // --------------------------------------------------------------------------
-  // MAGNETIC BUTTONS & CURSOR SPOTLIGHT SHEEN
+  // MOBILE NAVIGATION POPOVER
   // --------------------------------------------------------------------------
-  const setupMagneticAndSpotlightCards = () => {
-    if (!isDesktopPointer || prefersReducedMotion) return;
+  const closeMobileNav = () => {
+    const drawer = document.getElementById("mobile-nav-drawer");
+    const btn = document.getElementById("btn-mobile-nav");
+    if (!drawer || !btn || !mobileMenuOpen) return;
+    mobileMenuOpen = false;
+    drawer.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
 
-    document.querySelectorAll(".spotlight-card").forEach((card) => {
-      if (card.dataset.spBound) return;
-      card.dataset.spBound = "1";
-      let rafPending = false;
-      let mx = "50%";
-      let my = "50%";
-
-      card.addEventListener("pointermove", (e) => {
-        const rect = card.getBoundingClientRect();
-        mx = `${e.clientX - rect.left}px`;
-        my = `${e.clientY - rect.top}px`;
-        if (!rafPending) {
-          rafPending = true;
-          requestAnimationFrame(() => {
-            card.style.setProperty("--mx", mx);
-            card.style.setProperty("--my", my);
-            rafPending = false;
-          });
-        }
-      });
-    });
-
-    document.querySelectorAll(".magnetic").forEach((el) => {
-      if (el.dataset.magBound) return;
-      el.dataset.magBound = "1";
-      el.addEventListener("pointermove", (e) => {
-        const rect = el.getBoundingClientRect();
-        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
-        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
-        el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-      });
-      el.addEventListener("pointerleave", () => {
-        el.style.transform = "";
-      });
-    });
+  const toggleMobileNav = () => {
+    const drawer = document.getElementById("mobile-nav-drawer");
+    const btn = document.getElementById("btn-mobile-nav");
+    if (!drawer || !btn) return;
+    mobileMenuOpen = !mobileMenuOpen;
+    drawer.hidden = !mobileMenuOpen;
+    btn.setAttribute("aria-expanded", mobileMenuOpen ? "true" : "false");
+    ambientAudio.playTick(590);
   };
 
   // --------------------------------------------------------------------------
-  // GSAP + LENIS + SCROLL CHAPTER TRACKING
+  // GSAP + LENIS + SCROLL PROGRESS TRACKING
   // --------------------------------------------------------------------------
   const setupScrollAndMotion = () => {
-    if (window.Lenis && !prefersReducedMotion) {
+    if (window.Lenis && !prefersReducedMotion && deviceTier !== "low") {
       lenisInstance = new window.Lenis({
-        duration: 1.12,
+        duration: 1.08,
         easing: (x) => Math.min(1, 1.001 - Math.pow(2, -10 * x)),
         smoothWheel: true,
       });
@@ -1112,49 +1417,51 @@
       if (window.gsap && window.ScrollTrigger) {
         lenisInstance.on("scroll", window.ScrollTrigger.update);
         window.gsap.ticker.add((time) => {
-          lenisInstance.raf(time * 1000);
+          if (!document.hidden) lenisInstance.raf(time * 1000);
         });
         window.gsap.ticker.lagSmoothing(0);
       } else {
         const raf = (time) => {
-          lenisInstance.raf(time);
+          if (!document.hidden) lenisInstance.raf(time);
           requestAnimationFrame(raf);
         };
         requestAnimationFrame(raf);
       }
     }
 
-    if (window.gsap && window.ScrollTrigger && !prefersReducedMotion) {
+    if (
+      window.gsap &&
+      window.ScrollTrigger &&
+      !prefersReducedMotion &&
+      deviceTier !== "low"
+    ) {
       window.gsap.registerPlugin(window.ScrollTrigger);
 
-      // Calm hero stagger
       window.gsap.from(".gs-hero", {
-        y: 22,
+        y: 20,
         opacity: 0,
-        duration: 0.85,
-        stagger: 0.08,
+        duration: 0.78,
+        stagger: 0.075,
         ease: "power3.out",
         clearProps: "transform,opacity",
       });
 
-      // Scroll-triggered reveals
       document.querySelectorAll(".gs-reveal").forEach((el) => {
         window.gsap.from(el, {
-          y: 24,
+          y: 22,
           opacity: 0,
-          duration: 0.72,
+          duration: 0.65,
           ease: "power2.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
             trigger: el,
-            start: "top 88%",
+            start: "top 89%",
             once: true,
           },
         });
       });
     }
 
-    // Active chapter + scroll fill tracking
     const sections = Array.from(document.querySelectorAll("section[data-chapter]"));
     const updateActiveChapter = () => {
       const scrollY = window.scrollY;
@@ -1177,12 +1484,14 @@
       document.querySelectorAll(".chapter-dot-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.target === `#${currentId}`);
       });
-      document.querySelectorAll(".nav-link").forEach((link) => {
-        link.classList.toggle(
-          "is-active",
-          link.getAttribute("href") === `#${currentId}`
-        );
-      });
+      document
+        .querySelectorAll(".nav-link, .mobile-nav-link")
+        .forEach((link) => {
+          link.classList.toggle(
+            "is-active",
+            link.getAttribute("href") === `#${currentId}`
+          );
+        });
     };
 
     window.addEventListener("scroll", updateActiveChapter, { passive: true });
@@ -1210,7 +1519,6 @@
     renderOptionalSocials();
     refreshIcons();
     setupMiniVisualControllers();
-    setupMagneticAndSpotlightCards();
     refreshScrollTriggers();
 
     if (announce) {
@@ -1248,13 +1556,20 @@
       ta.remove();
     }
 
+    const copyBtn = document.getElementById("btn-copy-email");
+    const emailCard = document.getElementById("contact-email-card");
     const label = document.getElementById("copy-email-label");
-    if (label) {
-      label.textContent = t("contact.copiedBtn");
-      setTimeout(() => {
-        label.textContent = t("contact.copyBtn");
-      }, 2000);
-    }
+
+    if (copyBtn) copyBtn.classList.add("is-copied");
+    if (emailCard) emailCard.classList.add("is-copied");
+    if (label) label.textContent = t("contact.copiedBtn");
+
+    setTimeout(() => {
+      if (copyBtn) copyBtn.classList.remove("is-copied");
+      if (emailCard) emailCard.classList.remove("is-copied");
+      if (label) label.textContent = t("contact.copyBtn");
+    }, 1800);
+
     ambientAudio.playTick(720);
     showToast(t("toasts.emailCopied"));
   };
@@ -1268,6 +1583,7 @@
     document.getElementById("btn-spotlight")?.addEventListener("click", openSpotlight);
     document.getElementById("hero-kbd-trigger")?.addEventListener("click", openSpotlight);
     document.getElementById("btn-copy-email")?.addEventListener("click", copyEmail);
+    document.getElementById("btn-mobile-nav")?.addEventListener("click", toggleMobileNav);
 
     document.getElementById("spotlight-backdrop")?.addEventListener("click", closeSpotlight);
     document.getElementById("spotlight-close-btn")?.addEventListener("click", closeSpotlight);
@@ -1277,6 +1593,23 @@
       renderSpotlightList(e.target.value);
     });
 
+    // Close mobile menu when clicking outside
+    document.addEventListener("pointerdown", (e) => {
+      if (mobileMenuOpen && !e.target.closest(".nav-shell")) {
+        closeMobileNav();
+      }
+    });
+
+    // Visibility pause/resume for mini-visuals
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && mvRafId) {
+        cancelAnimationFrame(mvRafId);
+        mvRafId = null;
+      } else if (!document.hidden && visibleCanvases.size > 0) {
+        kickMiniVisuals();
+      }
+    });
+
     // Global keyboard shortcuts (Cmd+K / Ctrl+K, Arrows, Enter, Esc)
     window.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -1284,6 +1617,10 @@
         if (spotlightOpen) closeSpotlight();
         else openSpotlight();
         return;
+      }
+
+      if (e.key === "Escape" && mobileMenuOpen) {
+        closeMobileNav();
       }
 
       if (!spotlightOpen) return;
@@ -1318,6 +1655,7 @@
         const href = anchor.getAttribute("href");
         if (href && href.length > 1) {
           e.preventDefault();
+          closeMobileNav();
           ambientAudio.playTick(540);
           scrollToSection(href);
         }
@@ -1328,7 +1666,9 @@
   document.addEventListener("DOMContentLoaded", () => {
     applyLanguage(currentLang, false);
     bindEvents();
+    setupTactileFeedback();
+    PointerEngine.init();
     setupScrollAndMotion();
-    requestAnimationFrame(animateMiniVisuals);
+    runEarlyFpsProbe();
   });
 })();

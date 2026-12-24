@@ -1,11 +1,12 @@
 /**
  * ============================================================================
- * MORPHING 3D FROSTED GLASS SCULPTURE (Three.js + Scroll + Mouse Parallax)
+ * MORPHING 3D FROSTED GLASS SCULPTURE (Three.js + Device Tiers + Visibility)
  * ============================================================================
- * Renders a continuous frosted-glass torus-knot / organic ribbon sculpture
- * behind the glassmorphic story chapters. Includes a procedural studio/aurora
- * PMREM environment + Fresnel rim shell so it never renders pitch-black on
- * integrated GPUs, plus a graceful fallback if WebGL is unavailable.
+ * Renders a continuous frosted-glass torus-knot sculpture behind story
+ * sections. Respects device capability tiers (high / medium / low), pauses
+ * automatically when the tab is hidden, caps pixel ratio <= 2 (or <= 1.5 on
+ * medium), and degrades gracefully to CSS aurora + SVG monogram if WebGL is
+ * unavailable or context is lost.
  */
 
 import * as THREE from "three";
@@ -18,15 +19,32 @@ import * as THREE from "three";
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  const detectInitialTier = () => {
+    if (prefersReducedMotion) return "low";
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 4;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    if (saveData || cores <= 2 || mem <= 2) return "low";
+    if (cores <= 4 || mem <= 4 || window.innerWidth < 768) return "medium";
+    return "high";
+  };
+
+  let tier = window.__DEVICE_TIER || detectInitialTier();
+  if (tier === "low") {
+    document.body.classList.add("no-webgl");
+    canvas.style.display = "none";
+    return;
+  }
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: tier === "high",
       alpha: true,
       powerPreference: "high-performance",
     });
-  } catch (err) {
+  } catch (_) {
     document.body.classList.add("no-webgl");
     canvas.style.display = "none";
     return;
@@ -38,7 +56,8 @@ import * as THREE from "three";
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let maxDpr = tier === "high" ? 2 : 1.5;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
@@ -107,7 +126,16 @@ import * as THREE from "three";
   const sculptureGroup = new THREE.Group();
   scene.add(sculptureGroup);
 
-  const geometry = new THREE.TorusKnotGeometry(1.48, 0.41, 220, 42, 2, 3);
+  const tubularSegments = tier === "high" ? 200 : 120;
+  const radialSegments = tier === "high" ? 38 : 24;
+  const geometry = new THREE.TorusKnotGeometry(
+    1.48,
+    0.41,
+    tubularSegments,
+    radialSegments,
+    2,
+    3
+  );
   const posAttr = geometry.attributes.position;
   const normAttr = geometry.attributes.normal;
   const basePositions = new Float32Array(posAttr.array);
@@ -119,12 +147,12 @@ import * as THREE from "three";
     emissiveIntensity: 0.42,
     roughness: 0.22,
     metalness: 0.14,
-    transmission: 0.52,
+    transmission: tier === "high" ? 0.52 : 0.28,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.85,
     thickness: 1.4,
     ior: 1.48,
-    iridescence: 0.92,
+    iridescence: tier === "high" ? 0.92 : 0.5,
     iridescenceIOR: 1.38,
     iridescenceThicknessRange: [140, 540],
     clearcoat: 1.0,
@@ -181,7 +209,7 @@ import * as THREE from "three";
   sculptureGroup.add(fresnelMesh);
 
   // Subtle floating micro-particles around sculpture
-  const particleCount = 70;
+  const particleCount = tier === "high" ? 64 : 28;
   const particleGeo = new THREE.BufferGeometry();
   const particlePositions = new Float32Array(particleCount * 3);
   for (let i = 0; i < particleCount; i++) {
@@ -199,7 +227,7 @@ import * as THREE from "three";
     color: 0xa5f3fc,
     size: 0.032,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.42,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -216,12 +244,14 @@ import * as THREE from "three";
     mouseY: 0,
     targetMouseX: 0,
     targetMouseY: 0,
+    disposed: false,
+    paused: false,
   };
 
   window.addEventListener(
     "pointermove",
     (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || state.disposed) return;
       state.targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
       state.targetMouseY = -((e.clientY / window.innerHeight) * 2 - 1);
     },
@@ -239,29 +269,20 @@ import * as THREE from "three";
   window.addEventListener("scroll", updateScrollTarget, { passive: true });
   updateScrollTarget();
 
-  // Handle Resize Cleanly
   const handleResize = () => {
+    if (state.disposed) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(w, h, false);
   };
   window.addEventListener("resize", handleResize);
 
-  // Morph Geometry Helper (smoothly blends organic ribbon deformation by scroll)
-  let lastMorphValue = -1;
+  // Morph Geometry Helper
+  let frameCounter = 0;
   const morphGeometry = (t, morphAmt) => {
-    if (
-      prefersReducedMotion &&
-      Math.abs(morphAmt - lastMorphValue) < 0.002 &&
-      lastMorphValue >= 0
-    ) {
-      return;
-    }
-    lastMorphValue = morphAmt;
-
     const arr = posAttr.array;
     const count = posAttr.count;
     const waveFreq = 2.0 + morphAmt * 1.2;
@@ -288,22 +309,23 @@ import * as THREE from "three";
       arr[i3 + 2] = bz + nz * ripple;
     }
     posAttr.needsUpdate = true;
-    geometry.computeVertexNormals();
+    // Compute normals every frame on high tier, every 2nd frame on medium tier
+    if (tier === "high" || frameCounter % 2 === 0) {
+      geometry.computeVertexNormals();
+    }
   };
 
-  // Keyframe interpolation across chapters (Hero -> About -> Work -> Stack -> Contact)
   const getScrollPose = (p, isRtl, isMobile) => {
     const dirSign = isRtl ? -1 : 1;
-    const mobileScale = isMobile ? 0.64 : 1.0;
+    const mobileScale = isMobile ? 0.62 : 1.0;
 
-    // Smooth sinusoidal path across 5 chapters, balanced off-center on Hero for readability
-    const heroShift = (1 - Math.min(p * 2.2, 1)) * 1.15;
+    const heroShift = (1 - Math.min(p * 2.2, 1)) * 1.18;
     const xOffset =
-      (Math.sin(p * Math.PI * 2.0 + 0.65) * 1.35 + heroShift) *
+      (Math.sin(p * Math.PI * 2.0 + 0.65) * 1.32 + heroShift) *
       dirSign *
-      (isMobile ? 0.42 : 1.0);
+      (isMobile ? 0.45 : 1.0);
     const yOffset = Math.cos(p * Math.PI * 1.6) * 0.35 - 0.08;
-    const zOffset = -0.35 - Math.sin(p * Math.PI) * 1.0 - (isMobile ? 0.7 : 0);
+    const zOffset = -0.35 - Math.sin(p * Math.PI) * 1.0 - (isMobile ? 0.75 : 0);
 
     const scale = (1.02 - Math.sin(p * Math.PI) * 0.14) * mobileScale;
     const rotX = 0.32 + p * Math.PI * 1.15;
@@ -314,13 +336,15 @@ import * as THREE from "three";
   };
 
   // --------------------------------------------------------------------------
-  // Animation Loop
+  // Animation Loop + Tab Visibility Pause
   // --------------------------------------------------------------------------
   const clock = new THREE.Clock();
   let rafId = null;
 
   const renderFrame = () => {
-    const elapsed = prefersReducedMotion ? 0 : clock.getElapsedTime();
+    if (state.disposed || state.paused) return;
+    frameCounter++;
+    const elapsed = clock.getElapsedTime();
 
     state.scrollProgress += (state.targetScroll - state.scrollProgress) * 0.075;
     state.mouseX += (state.targetMouseX - state.mouseX) * 0.06;
@@ -345,37 +369,21 @@ import * as THREE from "three";
     );
 
     sculptureGroup.scale.setScalar(pose.scale);
-
     fresnelMaterial.uniforms.uTime.value = elapsed;
 
     particles.rotation.y = elapsed * 0.03 + state.scrollProgress * 0.6;
     particles.rotation.x = state.mouseY * 0.08;
 
     renderer.render(scene, camera);
-
-    if (!prefersReducedMotion) {
-      rafId = requestAnimationFrame(renderFrame);
-    }
+    rafId = requestAnimationFrame(renderFrame);
   };
 
-  renderFrame();
-
-  // If reduced motion is active, still re-render on scroll/resize so morph works cleanly
-  if (prefersReducedMotion) {
-    window.addEventListener("scroll", () => requestAnimationFrame(renderFrame), {
-      passive: true,
-    });
-    window.addEventListener("resize", () => requestAnimationFrame(renderFrame));
-  }
-
-  // Expose refresh hook for RTL switches
-  window.__refreshSculptureLayout = () => {
-    if (prefersReducedMotion) requestAnimationFrame(renderFrame);
-  };
-
-  // Cleanup on unload
-  window.addEventListener("beforeunload", () => {
+  const cleanup = () => {
+    if (state.disposed) return;
+    state.disposed = true;
     if (rafId) cancelAnimationFrame(rafId);
+    window.removeEventListener("scroll", updateScrollTarget);
+    window.removeEventListener("resize", handleResize);
     geometry.dispose();
     glassMaterial.dispose();
     fresnelMaterial.dispose();
@@ -383,5 +391,54 @@ import * as THREE from "three";
     particleMat.dispose();
     envRT.dispose();
     renderer.dispose();
+  };
+
+  // Pause rendering cleanly when tab is hidden
+  document.addEventListener("visibilitychange", () => {
+    if (state.disposed) return;
+    if (document.hidden) {
+      state.paused = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      clock.stop();
+    } else {
+      state.paused = false;
+      clock.start();
+      rafId = requestAnimationFrame(renderFrame);
+    }
   });
+
+  // WebGL context loss graceful degradation
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    document.body.classList.add("no-webgl");
+    canvas.style.display = "none";
+    cleanup();
+  });
+
+  // Expose hooks for RTL flips and dynamic tier downgrade
+  window.__refreshSculptureLayout = () => {
+    if (!state.disposed && !state.paused) {
+      renderer.render(scene, camera);
+    }
+  };
+
+  window.__setSculptureTierMedium = () => {
+    if (state.disposed) return;
+    tier = "medium";
+    maxDpr = 1.5;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    glassMaterial.transmission = 0.0;
+    glassMaterial.opacity = 0.78;
+    glassMaterial.iridescence = 0.55;
+    glassMaterial.needsUpdate = true;
+  };
+
+  window.__setSculptureTierLow = () => {
+    document.body.classList.add("no-webgl");
+    canvas.style.display = "none";
+    cleanup();
+  };
+
+  window.addEventListener("beforeunload", cleanup);
+  rafId = requestAnimationFrame(renderFrame);
 })();

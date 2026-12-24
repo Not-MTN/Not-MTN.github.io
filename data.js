@@ -10,12 +10,9 @@ window.PORTFOLIO_DATA = {
   // --------------------------------------------------------------------------
   // 1. QUICK-EDIT URLS & FEATURE TOGGLES
   // --------------------------------------------------------------------------
-  // Leave a placeholder URL empty ("") if it isn't ready yet — the UI will
-  // automatically render a clean "Coming soon / Link pending" badge instead of
-  // a broken button. As soon as you paste a URL, the live button appears.
   urls: {
     MYNX_VPN_URL: "https://mynx.covsl.shop/",
-    ANON_VPN_URL: "", // Not set yet
+    ANON_VPN_URL: "", // Leave empty ("") while pending
     MIKO_BOT_URL: "https://t.me/MikoMikoGame_Bot",
     PLANNER_LIVE_URL: "https://matin-habit-tracker.vercel.app/",
     MATCHAT_LIVE_URL: "https://mat-chat-tau.vercel.app/",
@@ -35,7 +32,6 @@ window.PORTFOLIO_DATA = {
     email: "kazemivandmatin@gmail.com",
     githubUrl: "https://github.com/Not-MTN",
     telegramUrl: "https://t.me/Not_MTN",
-    // Optional social links: stay hidden while url is "", appear automatically when filled
     optionalSocials: [
       {
         id: "instagram",
@@ -69,25 +65,25 @@ window.PORTFOLIO_DATA = {
       year: "Summer 2025",
       yearFa: "تابستان ۲۰۲۵",
       en: "Started coding by pulling projects apart and shipping small experiments.",
-      fa: "کدنویسی رو با باز کردن و سر درآوردن از پروژه‌های مختلف و ساختن تجربه‌های کوچیک شروع کردم.",
+      fa: "کدنویسی رو با باز کردن پروژه‌های مختلف و ساختن ابزارهای کوچیک و تجربی شروع کردم.",
     },
     {
-      year: "[YEAR]", // <-- Placeholder: replace with actual year when ready
+      year: "[YEAR]", // <-- Placeholder: replace when ready
       yearFa: "[سال]",
       en: "Built and launched my first live Telegram bots and online services.",
-      fa: "اولین ربات‌های تلگرامی و سرویس‌های آنلاینم رو ساختم و بالا آوردم.",
+      fa: "اولین ربات‌های تلگرامی و سرویس‌های آنلاینم رو ساختم و راه‌اندازی کردم.",
     },
     {
-      year: "[YEAR]", // <-- Placeholder: replace with actual year when ready
+      year: "[YEAR]", // <-- Placeholder: replace when ready
       yearFa: "[سال]",
       en: "Shipped full-stack apps and tools on GitHub under @Not-MTN (Planner, Jarvis, Stream-Deck).",
-      fa: "اپلیکیشن‌ها و ابزارهای فول‌استک رو با اکانت @Not-MTN روی گیت‌هاب منتشر کردم (Planner، Jarvis و Stream-Deck).",
+      fa: "اپ‌ها و ابزارهای فول‌استک رو با اکانت @Not-MTN روی GitHub منتشر کردم (Planner، Jarvis و Stream-Deck).",
     },
     {
       year: "2026",
       yearFa: "۲۰۲۶",
       en: "Actively building MatChat and Epsilon while running live services on the side.",
-      fa: "در حال ساخت و توسعه فعال MatChat و Epsilon و مدیریت سرویس‌های آنلاینم.",
+      fa: "این روزها روی توسعه MatChat و Epsilon کار می‌کنم و هم‌زمان سرویس‌های آنلاینم رو سرپا نگه می‌دارم.",
     },
   ],
 
@@ -110,15 +106,15 @@ window.PORTFOLIO_DATA = {
       visible: true,
       tagline: {
         en: "Real-time chat & music app",
-        fa: "چت و پخش موزیک هم‌زمان",
+        fa: "چت و پخش هم‌زمان موزیک",
       },
       description: {
         en: "A real-time chat and music app with built-in moderation and live features—actively growing, with synced lyrics next on the list.",
-        fa: "یه اپ چت و موزیک هم‌زمان با ابزارهای مدیریت داخلی و امکانات زنده؛ در حال رشده و سیستم متن آهنگ سینک‌شده قدم بعدیه‌اشه.",
+        fa: "یه اپ چت و موزیک هم‌زمان با امکانات مدیریت داخلی و قابلیت‌های زنده؛ همچنان در حال رشده و سیستم متن هم‌زمان آهنگ قدم بعدیشه.",
       },
       actionLabel: {
         en: "View on GitHub",
-        fa: "مشاهده در گیت‌هاب",
+        fa: "مشاهده در GitHub",
       },
     },
     {
@@ -134,15 +130,15 @@ window.PORTFOLIO_DATA = {
       visible: true,
       tagline: {
         en: "Assignment & task organizer",
-        fa: "برنامه‌ریز تکالیف و کارها",
+        fa: "برنامه‌ریز کارها و تکالیف",
       },
       description: {
         en: "A clean assignment and task planner deployed on Vercel, built with a desktop sidebar and device-aware downloads so staying organized stays out of your way.",
-        fa: "یه برنامه‌ریز تمیز برای کارها و تکالیف روی Vercel، با سایدبار دسکتاپ و دانلود هوشمند متناسب با دستگاه تا مرتب موندن بی‌دردسر باشه.",
+        fa: "یه برنامه‌ریز تمیز و ساده برای کارها و تکالیف روی Vercel؛ با سایدبار دسکتاپ و لینک دانلود هوشمند متناسب با هر دستگاه تا مرتب موندن بی‌دردسر باشه.",
       },
       actionLabel: {
         en: "View on GitHub",
-        fa: "مشاهده در گیت‌هاب",
+        fa: "مشاهده در GitHub",
       },
     },
     {
@@ -162,7 +158,7 @@ window.PORTFOLIO_DATA = {
       },
       description: {
         en: "A live VPN storefront and service I run end-to-end—handling the web frontend, user experience, and underlying server/proxy infrastructure.",
-        fa: "یه سرویس و فروشگاه فعال VPN که از صفر تا صدش دست خودمه—از فرانت‌اند وب و تجربه کاربری تا زیرساخت سرور و پروکسی.",
+        fa: "یه سرویس و فروشگاه فعال VPN که صفر تا صدش رو خودم می‌چرخونم؛ از فرانت‌اند وب و تجربه کاربری تا زیرساخت سرور و پروکسی.",
       },
       actionLabel: {
         en: "Open Service",
@@ -212,7 +208,7 @@ window.PORTFOLIO_DATA = {
       },
       description: {
         en: "A feature-packed Telegram bot built for active communities, combining shop, economy/game systems, and channel verification under one roof.",
-        fa: "یه ربات تلگرامی پر از امکانات برای کامیونیتی‌های فعال که فروشگاه، سیستم اقتصاد و بازی، و تایید عضویت کانال رو یکجا جمع کرده.",
+        fa: "یه ربات تلگرامی پرکاربرد برای گروه‌ها و کامیونیتی‌های فعال که فروشگاه، سیستم امتیاز و بازی و تایید عضویت کانال رو یکجا جمع کرده.",
       },
       actionLabel: {
         en: "Open in Telegram",
@@ -240,7 +236,7 @@ window.PORTFOLIO_DATA = {
       },
       actionLabel: {
         en: "View on GitHub",
-        fa: "مشاهده در گیت‌هاب",
+        fa: "مشاهده در GitHub",
       },
     },
     {
@@ -260,11 +256,11 @@ window.PORTFOLIO_DATA = {
       },
       description: {
         en: "A personal automation assistant bringing together voice, vision, and custom UI workflows.",
-        fa: "یه دستیار اتوماسیون شخصی که پردازش صدا، بینایی و ورک‌فلوهای اختصاصی رابط کاربری رو کنار هم می‌ذاره.",
+        fa: "یه دستیار اتوماسیون شخصی که پردازش صدا، بینایی و ورک‌فلوهای اختصاصی رابط کاربری رو کنار هم میاره.",
       },
       actionLabel: {
         en: "View on GitHub",
-        fa: "مشاهده در گیت‌هاب",
+        fa: "مشاهده در GitHub",
       },
     },
     {
@@ -288,7 +284,7 @@ window.PORTFOLIO_DATA = {
       },
       actionLabel: {
         en: "View on GitHub",
-        fa: "مشاهده در گیت‌هاب",
+        fa: "مشاهده در GitHub",
       },
     },
   ],
@@ -333,7 +329,7 @@ window.PORTFOLIO_DATA = {
         scrollHint: "Scroll to explore",
       },
       about: {
-        eyebrow: "Chapter 01",
+        eyebrow: "Profile",
         title: "About Me",
         paragraphs: [
           "I'm Matin (@Not-MTN), a student and developer who learns best by actually shipping things people use.",
@@ -402,7 +398,7 @@ window.PORTFOLIO_DATA = {
         ],
       },
       work: {
-        eyebrow: "Chapter 02",
+        eyebrow: "Projects",
         title: "Selected Work",
         subtitle: "A mix of flagship builds, live services, Telegram bots, and open-source tools.",
         spotlightsTitle: "Flagship Spotlights",
@@ -416,17 +412,17 @@ window.PORTFOLIO_DATA = {
         buckets: {
           services: {
             title: "Live Services",
-            badge: "01",
+            icon: "globe",
             subtitle: "Web storefronts and proxy infrastructure running end-to-end.",
           },
           bots: {
             title: "Telegram Bots",
-            badge: "02",
+            icon: "bot",
             subtitle: "Community automation, shop systems, and verification flows.",
           },
           apps: {
             title: "Apps & GitHub",
-            badge: "03",
+            icon: "layers",
             subtitle: "Full-stack web apps, offline-first tools, and desktop utilities.",
           },
         },
@@ -434,7 +430,7 @@ window.PORTFOLIO_DATA = {
         liveLink: "Live site",
       },
       stack: {
-        eyebrow: "Chapter 03",
+        eyebrow: "Craft & Tools",
         title: "Tech Stack & Workflow",
         note: "I care more about shipping something smooth that actually works than being purist about tools—I pair hands-on coding and debugging with modern AI dev agents to move faster.",
         groups: [
@@ -467,7 +463,7 @@ window.PORTFOLIO_DATA = {
         ],
       },
       contact: {
-        eyebrow: "Chapter 04",
+        eyebrow: "Get in Touch",
         title: "Want to build something, trade ideas, or just say hi?",
         subtitle: "The easiest way to reach me is by email or Telegram. Always happy to chat about projects, tools, or interesting problems.",
         emailLabel: "Email",
@@ -525,7 +521,7 @@ window.PORTFOLIO_DATA = {
       meta: {
         title: "متین کاظمی‌وند (@Not-MTN) — دانش‌آموز و برنامه‌نویس",
         description:
-          "پورتفولیوی شخصی متین کاظمی‌وند (@Not-MTN) — اپلیکیشن‌ها، ربات‌های تلگرامی و سرویس‌های وب.",
+          "پورتفولیوی شخصی متین کاظمی‌وند (@Not-MTN) — اپلیکیشن‌ها، ربات‌های تلگرامی و سرویس‌های وب زنده.",
       },
       nav: {
         about: "درباره من",
@@ -548,36 +544,36 @@ window.PORTFOLIO_DATA = {
         role: "دانش‌آموز و برنامه‌نویس",
         name: "متین کاظمی‌وند",
         intro:
-          "اپلیکیشن، ربات تلگرام و سرویس‌های وب زنده می‌سازم—بیشتر از روی کنجکاوی، و بعضی وقت‌ها چون یه چیزی انقدر روی مخم رفته که تصمیم می‌گیرم خودم درستش کنم.",
-        statusLabel: "مشغول ساخت:",
-        statusText: "سیستم آموزشی آفلاین‌محور Epsilon (آزمایشگاه سه‌بعدی و نقشه دانش)",
-        ctaPrimary: "دیدن کارها",
-        ctaSecondary: "سلام برسون",
-        ctaHint: "دسترسی سریع",
+          "اپلیکیشن، ربات تلگرام و سرویس‌های وب زنده می‌سازم؛ بیشتر از روی کنجکاوی، و بعضی وقت‌ها چون یه چیزی انقدر روی مخم رفته که خودم دست به کار می‌شم و درستش می‌کنم.",
+        statusLabel: "در حال ساخت:",
+        statusText: "Epsilon — آزمایشگاه سه‌بعدی آفلاین، FSRS و نقشه دانش",
+        ctaPrimary: "دیدن پروژه‌ها",
+        ctaSecondary: "گپی بزنیم",
+        ctaHint: "پرش سریع",
         scrollHint: "اسکرول کنید",
       },
       about: {
-        eyebrow: "فصل ۰۱",
+        eyebrow: "معرفی",
         title: "درباره من",
         paragraphs: [
-          "من متینم (@Not-MTN)، دانش‌آموز و توسعه‌دهنده‌ای که بهترین روش یادگیری برام ساختن و منتشر کردن چیزهاییه که آدم‌ها واقعاً ازشون استفاده می‌کنن.",
-          "پروژه‌هام خیلی متنوع‌اند—از یه سیستم آموزشی آفلاین‌محور و اپ چت و موزیک هم‌زمان گرفته تا ربات‌های تلگرامی و سرویس زنده VPN—چون خودمو به یه مسیر خاص محدود نمی‌کنم. هر وقت به یه مشکل روزمره بخورم، کنجکاو بشم پشت‌پرده یه سیستم چطور کار می‌کنه، یا ببینم یه رابط کاربری رو می‌شه خیلی تمیزتر ساخت، دست به کار می‌شم. برام مهمه نرم‌افزار حس روان و حساب‌شده‌ای داشته باشه، و در کنار کد خودم خیلی راحت از ابزارهای مدرن هوش مصنوعی کمک می‌گیرم تا سریع‌تر از ایده به محصول واقعی برسم.",
-          "بیرون از محیط کدنویسی، معمولاً مشغول حل کردن مسائل چالشی ریاضی و فیزیکم، با سخت‌افزار و ستاپ میز کارم ور می‌رم، توی طراحی سه‌بعدی و فضایی سرک می‌کشم، موزیک گوش می‌دم، بازی می‌کنم، فوتبال رو دنبال می‌کنم یا هر ورک‌فلو و ابزار جدید AI که بیاد رو تست می‌کنم.",
+          "من متینم (@Not-MTN)، دانش‌آموز و توسعه‌دهنده‌ای که بهترین راه یادگیری برام ساختن و منتشر کردن چیزهاییه که آدم‌ها واقعاً ازشون استفاده می‌کنن.",
+          "پروژه‌هام خیلی متنوع‌اند؛ از یه سیستم آموزشی آفلاین‌محور و اپ چت و موزیک هم‌زمان گرفته تا ربات‌های تلگرامی و سرویس زنده VPN، چون خودمو به یه مسیر خاص محدود نمی‌کنم. هر وقت به یه مشکل روزمره بخورم، کنجکاو بشم پشت‌پرده یه سیستم چطور کار می‌کنه، یا ببینم می‌شه یه رابط کاربری رو تمیزتر و منطقی‌تر ساخت، شروع می‌کنم به ساختنش. برام مهمه نرم‌افزار حس روان و حساب‌شده‌ای داشته باشه، و در کنار کدنویسی خودم خیلی راحت از ابزارهای مدرن هوش مصنوعی کمک می‌گیرم تا سریع‌تر از ایده به محصول واقعی برسم.",
+          "بیرون از محیط کدنویسی، معمولاً مشغول حل کردن مسائل چالشی ریاضی و فیزیکم، با سخت‌افزار و ستاپ میز کارم ور می‌رم، توی طراحی سه‌بعدی و فضایی سرک می‌کشم، موزیک گوش می‌دم، گیم می‌زنم، فوتبال رو دنبال می‌کنم یا هر ورک‌فلو و ابزار جدید AI که بیاد رو تست می‌کنم.",
         ],
         nowTitle: "این روزها",
         nowRows: [
           {
             label: "در حال ساخت",
             value:
-              "ساخت و توسعه فعال Epsilon، در کنار پولیش MatChat، Planner و سرپا نگه داشتن سرویس‌ها.",
+              "توسعه فعال Epsilon، در کنار ارتقای MatChat و Planner و سرپا نگه داشتن سرویس‌های آنلاین.",
           },
           {
             label: "در حال کشف",
             value:
-              "انیمیشن‌های روان‌تر UI، امکانات هم‌زمان وب و ورک‌فلوهای دقیق‌تر توسعه با هوش مصنوعی.",
+              "موشن‌های روان‌تر رابط کاربری، قابلیت‌های هم‌زمان وب و ورک‌فلوهای دقیق‌تر توسعه با هوش مصنوعی.",
           },
           {
-            label: "پایه برای",
+            label: "آماده برای",
             value:
               "همکاری‌های جذاب، پروژه‌های جانبی و گپ زدن فنی با بقیه سازنده‌ها.",
           },
@@ -585,31 +581,31 @@ window.PORTFOLIO_DATA = {
         timelineTitle: "مسیر کوتاه",
         timelineNote: "نقاط عطف",
         askTitle: "از من بپرس درباره...",
-        askHint: "روی هر موضوع کلیک کن تا باز بشه",
+        askHint: "روی هر موضوع بزن تا باز بشه",
         askTopics: [
           {
             id: "bots",
             label: "اتوماسیون و ربات‌ها",
             answer:
-              "چطور ربات‌های تلگرامی رو با فروشگاه، تایید عضویت و امکانات کامیونیتی طوری می‌چینم که زیادی پیچیده نشن.",
+              "چطور ربات‌های تلگرامی رو با فروشگاه، تایید عضویت و امکانات کامیونیتی طوری می‌چینم که ساده بمونن و بی‌دلیل پیچیده نشن.",
           },
           {
             id: "ui",
             label: "رابط کاربری تمیز و موشن",
             answer:
-              "وسواس روی فاصله‌گذاری، ترنزیشن‌ها و اینکه ابزارهای وب به جای حس معمولی و خشک، ملموس و زنده باشن.",
+              "وسواس روی فاصله‌گذاری، ترنزیشن‌ها و اینکه ابزارهای وب به جای حس تکراری و خشک، ملموس و زنده باشن.",
           },
           {
             id: "offline",
             label: "ایده‌های آفلاین‌محور",
             answer:
-              "چرا اپ‌های سریع و لوکال اهمیت دارن—به‌خصوص وقتی اینترنت همیشه پایدار نیست.",
+              "چرا اپ‌های سریع و لوکال اهمیت دارن؛ به‌خصوص وقتی اتصال همیشه پایدار نیست.",
           },
           {
             id: "ai",
             label: "ورک‌فلوهای توسعه با AI",
             answer:
-              "چطور Arena AI، Claude Code، Copilot و AI Studio رو با دیباگ دستی ترکیب می‌کنم تا سریع محصول بدم بیرون.",
+              "چطور Arena AI، Claude Code، Copilot و AI Studio رو با دیباگ دستی ترکیب می‌کنم تا سریع‌تر محصول بدم بیرون.",
           },
           {
             id: "math",
@@ -621,12 +617,12 @@ window.PORTFOLIO_DATA = {
             id: "hardware",
             label: "سخت‌افزار و ستاپ میز",
             answer:
-              "شخصی‌سازی کنترلرها، شورت‌کات‌ها و تجهیزات روزمره میز کار.",
+              "شخصی‌سازی کنترلرها، شورت‌کات‌ها و وسایل روزمره میز کار.",
           },
         ],
       },
       work: {
-        eyebrow: "فصل ۰۲",
+        eyebrow: "پروژه‌ها",
         title: "کارهای منتخب",
         subtitle: "ترکیبی از پروژه‌های اصلی، سرویس‌های زنده، ربات‌های تلگرامی و ابزارهای متن‌باز.",
         spotlightsTitle: "پروژه‌های شاخص",
@@ -635,32 +631,32 @@ window.PORTFOLIO_DATA = {
           { id: "all", label: "همه" },
           { id: "services", label: "سرویس‌های زنده" },
           { id: "bots", label: "ربات‌های تلگرام" },
-          { id: "apps", label: "اپلیکیشن‌ها و گیت‌هاب" },
+          { id: "apps", label: "اپ‌ها و GitHub" },
         ],
         buckets: {
           services: {
             title: "سرویس‌های زنده",
-            badge: "۰۱",
-            subtitle: "فروشگاه‌های وب و زیرساخت پروکسی با مدیریت کامل از ابتدا تا انتها.",
+            icon: "globe",
+            subtitle: "فروشگاه‌های وب و زیرساخت پروکسی با مدیریت کامل از صفر تا صد.",
           },
           bots: {
             title: "ربات‌های تلگرام",
-            badge: "۰۲",
-            subtitle: "اتوماسیون کامیونیتی، سیستم فروشگاه و تایید کانال.",
+            icon: "bot",
+            subtitle: "اتوماسیون کامیونیتی، سیستم فروشگاه و تایید عضویت کانال.",
           },
           apps: {
-            title: "اپلیکیشن‌ها و گیت‌هاب",
-            badge: "۰۳",
-            subtitle: "اپ‌های وب فول‌استک، ابزارهای آفلاین‌محور و یوتیلیتی‌های دسکتاپ.",
+            title: "اپ‌ها و GitHub",
+            icon: "layers",
+            subtitle: "اپلیکیشن‌های وب فول‌استک، ابزارهای آفلاین‌محور و یوتیلیتی‌های دسکتاپ.",
           },
         },
         urlPending: "لینک به‌زودی",
         liveLink: "نسخه زنده",
       },
       stack: {
-        eyebrow: "فصل ۰۳",
-        title: "ابزارها و روش کار",
-        note: "برام ساختن یه محصول روان که واقعاً کار کنه مهم‌تر از تعصب روی ابزارهاست—کدنویسی و دیباگ دستی رو با ایجنت‌های مدرن AI ترکیب می‌کنم تا سریع‌تر پیش برم.",
+        eyebrow: "ابزار و روش",
+        title: "استک فنی و روش کار",
+        note: "برام ساختن یه محصول روان که واقعاً کار کنه مهم‌تر از تعصب روی ابزارهاست؛ کدنویسی و دیباگ دستی رو با ایجنت‌های مدرن AI ترکیب می‌کنم تا سریع‌تر پیش برم.",
         groups: [
           {
             title: "زبان‌ها و هسته",
@@ -691,8 +687,8 @@ window.PORTFOLIO_DATA = {
         ],
       },
       contact: {
-        eyebrow: "فصل ۰۴",
-        title: "می‌خوای چیزی بسازیم، تبادل نظر کنیم یا فقط یه سلام برسونی؟",
+        eyebrow: "ارتباط",
+        title: "می‌خوای چیزی بسازیم، تبادل نظر کنیم یا یه سلام برسونی؟",
         subtitle: "راحت‌ترین راه ارتباط ایمیل یا تلگرامه. همیشه خوشحال می‌شم درباره پروژه‌ها، ابزارها یا ایده‌های جالب گپ بزنیم.",
         emailLabel: "ایمیل",
         copyBtn: "کپی",
@@ -702,16 +698,16 @@ window.PORTFOLIO_DATA = {
         telegramLabel: "تلگرام",
         socialsTitle: "شبکه‌های دیگر",
         footerLeft: "متین کاظمی‌وند",
-        footerRight: "ساخته شده به‌صورت استاتیک و سبک — بدون نیاز به بیلد.",
+        footerRight: "ساخته شده به‌صورت کاملاً استاتیک — بدون نیاز به بیلد.",
       },
       spotlight: {
         placeholder: "جستجو بین پروژه‌ها، بخش‌ها یا دستورات...",
-        empty: "موردی پیدا نشد.",
-        previewHint: "یک گزینه را برای پیش‌نمایش انتخاب کنید",
+        empty: "چیزی پیدا نشد.",
+        previewHint: "یک گزینه رو برای پیش‌نمایش انتخاب کن",
         openAction: "باز کردن",
         jumpAction: "پرش به بخش",
         runAction: "اجرا",
-        pendingNote: "آدرس هنوز در data.js ثبت نشده — با انتخاب به کارت پروژه هدایت می‌شوید.",
+        pendingNote: "آدرس هنوز در data.js ثبت نشده — با انتخاب به کارت پروژه می‌ری.",
         footerKeys: "↑↓ جابه‌جایی · ↵ انتخاب · esc بستن",
         groups: {
           projects: "پروژه‌ها و ربات‌ها",
@@ -722,7 +718,7 @@ window.PORTFOLIO_DATA = {
           copyEmail: {
             title: "کپی آدرس ایمیل",
             subtitle: "kazemivandmatin@gmail.com",
-            description: "کپی سریع ایمیل متین در کلیپ‌بورد.",
+            description: "کپی سریع ایمیل متین توی کلیپ‌بورد.",
           },
           toggleLang: {
             title: "تغییر زبان (EN / فارسی)",
@@ -730,18 +726,18 @@ window.PORTFOLIO_DATA = {
             description: "تغییر فوری تمام متن‌ها، فونت و جهت صفحه بین فارسی و انگلیسی.",
           },
           toggleSound: {
-            title: "روشن/خاموش کردن صدای محیط",
+            title: "روشن یا خاموش کردن صدای محیط",
             subtitle: "پد صوتی سنتزشده با Web Audio",
             description: "فعال یا غیرفعال کردن صدای ملایم محیطی در مرورگر.",
           },
         },
       },
       toasts: {
-        emailCopied: "ایمیل در کلیپ‌بورد کپی شد",
+        emailCopied: "ایمیل توی کلیپ‌بورد کپی شد",
         soundOn: "صدای محیط روشن شد",
         soundOff: "صدای محیط خاموش شد",
         langChanged: "زبان به فارسی تغییر کرد",
-        urlPending: "آدرس لینک را می‌توانید در data.js اضافه کنید",
+        urlPending: "این لینک هنوز اضافه نشده",
       },
     },
   },

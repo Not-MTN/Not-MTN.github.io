@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Matin Kazemivand (@Not-MTN) — Student &amp; Developer</title>
   <meta name="description" content="Personal portfolio of Matin Kazemivand (@Not-MTN) — apps, Telegram bots, and live web services." />
   <meta name="theme-color" content="#07070c" />
@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://not-mtn.github.io/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Matin Kazemivand (@Not-MTN)" />
-  <meta name="twitter:description" content="Student & Developer building MatChat, Planner, Epsilon, Telegram bots, and live web services." />
+  <meta name="twitter:description" content="Student & Developer building Epsilon, MatChat, Planner, Telegram bots, and live web services." />
 
   <!-- Inline SVG Favicon: Minimal Frosted "M" Monogram -->
   <link
@@ -23,11 +23,11 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23121426'/%3E%3Cstop offset='100%25' stop-color='%2307070c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23bg)' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Cpath d='M17 45V19h6.2l8.8 14.5L40.8 19H47v26h-5.6V29.3L33.5 42h-3l-7.9-12.7V45H17z' fill='url(%23g)'/%3E%3C/svg%3E"
   />
 
-  <!-- Google Fonts: Plus Jakarta Sans, Space Grotesk, Vazirmatn, JetBrains Mono -->
+  <!-- Google Fonts: Instrument Sans (Display), Plus Jakarta Sans (UI/Body), Vazirmatn (Persian), JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@100..900&display=swap"
     rel="stylesheet"
   />
 
@@ -43,48 +43,68 @@
   </script>
 </head>
 <body class="lang-en">
-  <!-- Ambient Obsidian Aurora Backdrop (always visible & graceful fallback if WebGL is unavailable) -->
+  <!-- Ambient Obsidian Aurora Backdrop (zero-blur radial fields + low-end SVG monogram fallback) -->
   <div id="aurora-backdrop" aria-hidden="true">
     <div class="aurora-orb aurora-orb--indigo"></div>
     <div class="aurora-orb aurora-orb--cyan"></div>
     <div class="aurora-orb aurora-orb--deep"></div>
     <div class="aurora-grain"></div>
+    <div id="fallback-monogram" class="fallback-monogram">
+      <svg viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="fmGrad" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.55" />
+            <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#818cf8" stop-opacity="0.25" />
+          </linearGradient>
+        </defs>
+        <circle cx="120" cy="120" r="98" stroke="url(#fmGrad)" stroke-width="1.2" stroke-dasharray="6 6" />
+        <circle cx="120" cy="120" r="74" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+        <path
+          d="M72 162V78h19.5L120 124.5 148.5 78H168v84h-17.5v-49.5L124.8 153h-9.6L89.5 112.5V162H72z"
+          fill="url(#fmGrad)"
+        />
+      </svg>
+    </div>
   </div>
 
   <!-- Fixed 3D Frosted Glass Sculpture Canvas -->
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
+  <!-- Subtle Fine-Pointer Accent Dot (desktop fine-pointer + high-tier only) -->
+  <div id="pointer-dot" class="pointer-dot" aria-hidden="true"></div>
+
   <!-- Persistent Minimal Floating Glass Navigation Pill -->
   <header class="nav-shell" role="banner">
     <nav class="nav-pill glass-surface" aria-label="Primary Navigation">
-      <a href="#hero" class="nav-brand magnetic" dir="ltr" aria-label="Home">
+      <a href="#hero" class="nav-brand magnetic tactile" translate="no" aria-label="Home">
         <span class="nav-brand-dot" aria-hidden="true"></span>
-        <span class="nav-brand-text">@Not-MTN</span>
+        <bdi class="nav-brand-text" dir="ltr">@Not-MTN</bdi>
       </a>
 
       <div class="nav-links" role="navigation">
-        <a href="#about" class="nav-link magnetic" data-i18n="nav.about">About</a>
-        <a href="#work" class="nav-link magnetic" data-i18n="nav.work">Work</a>
-        <a href="#stack" class="nav-link magnetic" data-i18n="nav.stack">Stack</a>
-        <a href="#contact" class="nav-link magnetic" data-i18n="nav.contact">Contact</a>
+        <a href="#about" class="nav-link magnetic tactile" data-i18n="nav.about">About</a>
+        <a href="#work" class="nav-link magnetic tactile" data-i18n="nav.work">Work</a>
+        <a href="#stack" class="nav-link magnetic tactile" data-i18n="nav.stack">Stack</a>
+        <a href="#contact" class="nav-link magnetic tactile" data-i18n="nav.contact">Contact</a>
       </div>
 
       <div class="nav-actions">
         <button
           type="button"
           id="btn-spotlight"
-          class="nav-action-btn nav-kbd-btn magnetic"
+          class="nav-action-btn nav-kbd-btn magnetic tactile"
           aria-label="Open Spotlight Command Launcher"
           title="Spotlight (Ctrl/Cmd + K)"
         >
           <i data-lucide="search" class="icon-sm"></i>
-          <kbd class="kbd-chip" dir="ltr">⌘K</kbd>
+          <kbd class="kbd-chip" dir="ltr" translate="no">⌘K</kbd>
         </button>
 
         <button
           type="button"
           id="btn-sound"
-          class="nav-action-btn magnetic"
+          class="nav-action-btn magnetic tactile"
           aria-pressed="false"
           aria-label="Toggle ambient sound"
           title="Ambient Sound"
@@ -99,16 +119,36 @@
         <button
           type="button"
           id="btn-lang"
-          class="nav-action-btn nav-lang-btn magnetic"
+          class="nav-action-btn nav-lang-btn magnetic tactile"
           aria-label="Switch language between English and Persian"
         >
           <span id="lang-label" data-i18n="nav.langToggle">فارسی</span>
         </button>
+
+        <button
+          type="button"
+          id="btn-mobile-nav"
+          class="nav-action-btn nav-menu-btn tactile"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+          aria-label="Toggle section menu"
+        >
+          <i data-lucide="menu" class="icon-sm menu-icon-open"></i>
+          <i data-lucide="x" class="icon-sm menu-icon-close"></i>
+        </button>
       </div>
     </nav>
+
+    <!-- Compact Mobile Quick-Jump Popover -->
+    <div id="mobile-nav-drawer" class="mobile-nav-drawer glass-surface" hidden>
+      <a href="#about" class="mobile-nav-link tactile" data-i18n="nav.about">About</a>
+      <a href="#work" class="mobile-nav-link tactile" data-i18n="nav.work">Work</a>
+      <a href="#stack" class="mobile-nav-link tactile" data-i18n="nav.stack">Stack</a>
+      <a href="#contact" class="mobile-nav-link tactile" data-i18n="nav.contact">Contact</a>
+    </div>
   </header>
 
-  <!-- Subtle Vertical Chapter Progress Indicator -->
+  <!-- Subtle Vertical Section Progress Indicator -->
   <aside id="chapter-rail" class="chapter-rail" aria-label="Scroll progress">
     <div class="chapter-track">
       <div class="chapter-track-fill" id="chapter-track-fill"></div>
@@ -118,14 +158,14 @@
     </ul>
   </aside>
 
-  <!-- Main Story Chapters -->
+  <!-- Main Story Sections -->
   <main id="main-content">
     <!-- ==================== HERO ==================== -->
     <section id="hero" class="section section-hero" data-chapter="hero">
       <div class="container hero-container">
         <div class="hero-top-meta gs-hero">
           <span class="role-pill glass-pill">
-            <span class="mono-tag" dir="ltr">@Not-MTN</span>
+            <bdi class="mono-tag" dir="ltr" translate="no">@Not-MTN</bdi>
             <span class="pill-sep" aria-hidden="true">·</span>
             <span data-i18n="hero.role">Student &amp; Developer</span>
           </span>
@@ -145,20 +185,20 @@
           <div class="status-pill glass-pill">
             <span class="pulse-dot" aria-hidden="true"></span>
             <span class="status-label" data-i18n="hero.statusLabel">Currently building:</span>
-            <span class="status-text" data-i18n="hero.statusText">MatChat's lyrics system &amp; updates across my tools</span>
+            <span class="status-text" id="hero-status-text"></span>
           </div>
         </div>
 
         <div class="hero-ctas gs-hero">
-          <a href="#work" class="btn btn-primary magnetic">
+          <a href="#work" class="btn btn-primary magnetic tactile ripple-host">
             <span data-i18n="hero.ctaPrimary">Explore my work</span>
             <i data-lucide="arrow-down-right" class="icon-sm btn-arrow"></i>
           </a>
-          <a href="#contact" class="btn btn-glass magnetic">
+          <a href="#contact" class="btn btn-glass magnetic tactile ripple-host">
             <span data-i18n="hero.ctaSecondary">Say hi</span>
           </a>
-          <button type="button" id="hero-kbd-trigger" class="btn btn-ghost-kbd magnetic">
-            <kbd class="kbd-chip" dir="ltr">⌘K</kbd>
+          <button type="button" id="hero-kbd-trigger" class="btn btn-ghost-kbd magnetic tactile">
+            <kbd class="kbd-chip" dir="ltr" translate="no">⌘K</kbd>
             <span data-i18n="hero.ctaHint">Jump</span>
           </button>
         </div>
@@ -170,11 +210,11 @@
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 01 · ABOUT ME ==================== -->
+    <!-- ==================== ABOUT ME ==================== -->
     <section id="about" class="section section-about" data-chapter="about">
       <div class="container">
         <div class="section-header gs-reveal">
-          <span class="eyebrow mono-micro" data-i18n="about.eyebrow">Chapter 01</span>
+          <span class="eyebrow mono-micro" data-i18n="about.eyebrow">Profile</span>
           <h2 class="section-title" data-i18n="about.title">About Me</h2>
         </div>
 
@@ -193,7 +233,7 @@
                   <i data-lucide="activity" class="icon-sm"></i>
                 </span>
                 <h3 class="module-title" data-i18n="about.nowTitle">Now</h3>
-                <span class="live-tag mono-micro" dir="ltr">LIVE</span>
+                <span class="live-tag mono-micro" dir="ltr" translate="no">LIVE</span>
               </div>
               <dl class="now-list" id="now-list">
                 <!-- Populated from data.js -->
@@ -239,11 +279,11 @@
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 02 · PROJECTS ==================== -->
+    <!-- ==================== PROJECTS ==================== -->
     <section id="work" class="section section-work" data-chapter="work">
       <div class="container">
         <div class="section-header gs-reveal">
-          <span class="eyebrow mono-micro" data-i18n="work.eyebrow">Chapter 02</span>
+          <span class="eyebrow mono-micro" data-i18n="work.eyebrow">Projects</span>
           <h2 class="section-title" data-i18n="work.title">Selected Work</h2>
           <p class="section-subtitle" data-i18n="work.subtitle">
             A mix of flagship builds, live services, Telegram bots, and open-source tools.
@@ -270,17 +310,17 @@
           </div>
 
           <div class="buckets-stack" id="buckets-stack">
-            <!-- Bucket 1: Live Services, Bucket 2: Telegram Bots, Bucket 3: Apps & GitHub -->
+            <!-- Live Services, Telegram Bots, Apps & GitHub -->
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 03 · TECH STACK ==================== -->
+    <!-- ==================== TECH STACK ==================== -->
     <section id="stack" class="section section-stack" data-chapter="stack">
       <div class="container">
         <div class="section-header gs-reveal">
-          <span class="eyebrow mono-micro" data-i18n="stack.eyebrow">Chapter 03</span>
+          <span class="eyebrow mono-micro" data-i18n="stack.eyebrow">Craft &amp; Tools</span>
           <h2 class="section-title" data-i18n="stack.title">Tech Stack &amp; Workflow</h2>
           <p class="section-subtitle stack-note" data-i18n="stack.note">
             I care more about shipping something smooth that actually works than being purist about tools—I pair hands-on coding and debugging with modern AI dev agents to move faster.
@@ -293,11 +333,11 @@
       </div>
     </section>
 
-    <!-- ==================== CHAPTER 04 · CONTACT ==================== -->
+    <!-- ==================== CONTACT ==================== -->
     <section id="contact" class="section section-contact" data-chapter="contact">
       <div class="container">
         <div class="glass-card spotlight-card contact-hero-card gs-reveal">
-          <span class="eyebrow mono-micro" data-i18n="contact.eyebrow">Chapter 04</span>
+          <span class="eyebrow mono-micro" data-i18n="contact.eyebrow">Get in Touch</span>
           <h2 class="contact-headline" data-i18n="contact.title">
             Want to build something, trade ideas, or just say hi?
           </h2>
@@ -307,19 +347,22 @@
 
           <div class="contact-cards-grid">
             <!-- Email Card -->
-            <div class="contact-item glass-subcard">
+            <div class="contact-item glass-subcard" id="contact-email-card">
               <div class="contact-item-top">
                 <span class="contact-icon"><i data-lucide="mail" class="icon-sm"></i></span>
                 <span class="mono-micro" data-i18n="contact.emailLabel">Email</span>
               </div>
-              <p class="contact-value" dir="ltr">kazemivandmatin@gmail.com</p>
+              <p class="contact-value" id="contact-email-value" dir="ltr" translate="no">kazemivandmatin@gmail.com</p>
               <div class="contact-item-actions">
-                <a href="mailto:kazemivandmatin@gmail.com" class="btn btn-glass btn-sm magnetic">
+                <a href="mailto:kazemivandmatin@gmail.com" class="btn btn-glass btn-sm magnetic tactile ripple-host">
                   <span data-i18n="contact.sendBtn">Send email</span>
                   <i data-lucide="arrow-up-right" class="icon-xs"></i>
                 </a>
-                <button type="button" id="btn-copy-email" class="btn btn-glass btn-sm magnetic">
-                  <i data-lucide="copy" class="icon-xs"></i>
+                <button type="button" id="btn-copy-email" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+                  <span class="copy-icon-swap" aria-hidden="true">
+                    <i data-lucide="copy" class="icon-xs copy-icon-default"></i>
+                    <i data-lucide="check" class="icon-xs copy-icon-done"></i>
+                  </span>
                   <span id="copy-email-label" data-i18n="contact.copyBtn">Copy</span>
                 </button>
               </div>
@@ -330,14 +373,14 @@
               href="https://github.com/Not-MTN"
               target="_blank"
               rel="noopener noreferrer"
-              class="contact-item contact-item-link glass-subcard magnetic"
+              class="contact-item contact-item-link glass-subcard magnetic tactile ripple-host"
             >
               <div class="contact-item-top">
                 <span class="contact-icon"><i data-lucide="github" class="icon-sm"></i></span>
                 <span class="mono-micro" data-i18n="contact.githubLabel">GitHub</span>
               </div>
-              <p class="contact-value" dir="ltr">@Not-MTN</p>
-              <span class="contact-ext mono-micro" dir="ltr">github.com/Not-MTN ↗</span>
+              <p class="contact-value" dir="ltr" translate="no">@Not-MTN</p>
+              <span class="contact-ext mono-micro" dir="ltr" translate="no">github.com/Not-MTN ↗</span>
             </a>
 
             <!-- Telegram Card (underscore handle) -->
@@ -345,14 +388,14 @@
               href="https://t.me/Not_MTN"
               target="_blank"
               rel="noopener noreferrer"
-              class="contact-item contact-item-link glass-subcard magnetic"
+              class="contact-item contact-item-link glass-subcard magnetic tactile ripple-host"
             >
               <div class="contact-item-top">
                 <span class="contact-icon"><i data-lucide="send" class="icon-sm"></i></span>
                 <span class="mono-micro" data-i18n="contact.telegramLabel">Telegram</span>
               </div>
-              <p class="contact-value" dir="ltr">@Not_MTN</p>
-              <span class="contact-ext mono-micro" dir="ltr">t.me/Not_MTN ↗</span>
+              <p class="contact-value" dir="ltr" translate="no">@Not_MTN</p>
+              <span class="contact-ext mono-micro" dir="ltr" translate="no">t.me/Not_MTN ↗</span>
             </a>
           </div>
 
@@ -368,7 +411,7 @@
             <span class="footer-left">
               <span data-i18n="contact.footerLeft">Matin Kazemivand</span>
               <span class="pill-sep" aria-hidden="true">·</span>
-              <span class="mono-micro" dir="ltr">@Not-MTN</span>
+              <bdi class="mono-micro" dir="ltr" translate="no">@Not-MTN</bdi>
             </span>
             <span class="footer-right mono-micro" data-i18n="contact.footerRight">
               Built clean &amp; static — zero build step.
@@ -400,7 +443,7 @@
           autocomplete="off"
           spellcheck="false"
         />
-        <button type="button" id="spotlight-close-btn" class="kbd-chip kbd-close" aria-label="Close">
+        <button type="button" id="spotlight-close-btn" class="kbd-chip kbd-close tactile" aria-label="Close" translate="no">
           ESC
         </button>
       </div>
@@ -417,7 +460,7 @@
 
       <div class="spotlight-footer">
         <span class="mono-micro" data-i18n="spotlight.footerKeys">↑↓ navigate · ↵ select · esc close</span>
-        <span class="mono-micro" dir="ltr">@Not-MTN</span>
+        <bdi class="mono-micro" dir="ltr" translate="no">@Not-MTN</bdi>
       </div>
     </div>
   </div>
