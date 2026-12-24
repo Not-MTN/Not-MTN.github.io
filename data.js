@@ -14,11 +14,11 @@ window.PORTFOLIO_DATA = {
   // automatically render a clean "Coming soon / Link pending" badge instead of
   // a broken button. As soon as you paste a URL, the live button appears.
   urls: {
-    MYNX_VPN_URL: "", // <-- Paste live MYNX_VPN URL here (e.g. "https://...")
-    ANON_VPN_URL: "", // <-- Paste live VPN Storefront URL here
-    MIKO_BOT_URL: "", // <-- Paste Telegram bot link here (e.g. "https://t.me/...")
-    PLANNER_LIVE_URL: "", // <-- Optional: Paste deployed Vercel URL for Planner
-    MATCHAT_LIVE_URL: "", // <-- Optional: Paste live MatChat URL if public
+    MYNX_VPN_URL: "https://mynx.covsl.shop/",
+    ANON_VPN_URL: "", // Not set yet
+    MIKO_BOT_URL: "https://t.me/MikoMikoGame_Bot",
+    PLANNER_LIVE_URL: "https://matin-habit-tracker.vercel.app/",
+    MATCHAT_LIVE_URL: "https://mat-chat-tau.vercel.app/",
   },
 
   toggles: {
@@ -66,8 +66,8 @@ window.PORTFOLIO_DATA = {
   // --------------------------------------------------------------------------
   timeline: [
     {
-      year: "[YEAR]", // <-- Placeholder: replace with actual year when ready
-      yearFa: "[سال]", // <-- Placeholder in Persian
+      year: "Summer 2025",
+      yearFa: "تابستان ۲۰۲۵",
       en: "Started coding by pulling projects apart and shipping small experiments.",
       fa: "کدنویسی رو با باز کردن و سر درآوردن از پروژه‌های مختلف و ساختن تجربه‌های کوچیک شروع کردم.",
     },
@@ -326,7 +326,7 @@ window.PORTFOLIO_DATA = {
         intro:
           "I build apps, Telegram bots, and live web services—mostly out of curiosity, occasionally because something annoyed me enough to fix it.",
         statusLabel: "Currently building:",
-        statusText: "MatChat's lyrics system & updates across my tools",
+        statusText: "Epsilon — offline-first STEM labs, FSRS & visual knowledge map",
         ctaPrimary: "Explore my work",
         ctaSecondary: "Say hi",
         ctaHint: "Jump",
@@ -345,7 +345,7 @@ window.PORTFOLIO_DATA = {
           {
             label: "Building",
             value:
-              "Polishing MatChat, Planner, and keeping live services running smoothly.",
+              "Actively building Epsilon, while polishing MatChat, Planner, and keeping live services running.",
           },
           {
             label: "Exploring",
@@ -550,7 +550,7 @@ window.PORTFOLIO_DATA = {
         intro:
           "اپلیکیشن، ربات تلگرام و سرویس‌های وب زنده می‌سازم—بیشتر از روی کنجکاوی، و بعضی وقت‌ها چون یه چیزی انقدر روی مخم رفته که تصمیم می‌گیرم خودم درستش کنم.",
         statusLabel: "مشغول ساخت:",
-        statusText: "سیستم متن آهنگ MatChat و آپدیت ابزارهایم",
+        statusText: "سیستم آموزشی آفلاین‌محور Epsilon (آزمایشگاه سه‌بعدی و نقشه دانش)",
         ctaPrimary: "دیدن کارها",
         ctaSecondary: "سلام برسون",
         ctaHint: "دسترسی سریع",
@@ -569,7 +569,7 @@ window.PORTFOLIO_DATA = {
           {
             label: "در حال ساخت",
             value:
-              "تکمیل و پولیش MatChat و Planner و سرپا نگه داشتن سرویس‌های آنلاین.",
+              "ساخت و توسعه فعال Epsilon، در کنار پولیش MatChat، Planner و سرپا نگه داشتن سرویس‌ها.",
           },
           {
             label: "در حال کشف",

@@ -774,7 +774,7 @@
     const visibleProjects = DATA.projects.filter(isProjectVisible);
 
     visibleProjects.forEach((p) => {
-      const { primaryUrl } = resolveProjectUrls(p);
+      const { primaryUrl, liveUrl } = resolveProjectUrls(p);
       const title = currentLang === "fa" && p.nameFa ? p.nameFa : p.name;
       items.push({
         id: `proj-${p.id}`,
@@ -785,6 +785,7 @@
         visual: p.visual,
         icon: p.bucket === "bots" ? "bot" : p.bucket === "services" ? "globe" : "layers",
         url: primaryUrl,
+        liveUrl: liveUrl && liveUrl !== primaryUrl ? liveUrl : "",
         projectId: p.id,
         keywords: `${p.name} ${p.nameFa || ""} ${p.tagline.en} ${p.tagline.fa} ${p.bucket}`,
         run: () => {
@@ -998,6 +999,13 @@
         ? `<p class="spotlight-preview-note">${escapeHtml(t("spotlight.pendingNote"))}</p>`
         : "";
 
+    const secondaryLiveBtn = item.liveUrl
+      ? `<a href="${escapeHtml(item.liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+           <span>${escapeHtml(t("work.liveLink"))}</span>
+           <i data-lucide="external-link" class="icon-xs"></i>
+         </a>`
+      : "";
+
     previewEl.innerHTML = `
       ${visualStage}
       <div>
@@ -1010,6 +1018,7 @@
           <span>${escapeHtml(actionLabel)}</span>
           <i data-lucide="arrow-up-right" class="icon-xs"></i>
         </button>
+        ${secondaryLiveBtn}
       </div>`;
 
     refreshIcons();

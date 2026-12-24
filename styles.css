@@ -942,7 +942,7 @@ html[lang="fa"] .now-row dt {
 
 .timeline-item {
   display: grid;
-  grid-template-columns: 74px 1fr;
+  grid-template-columns: minmax(104px, auto) 1fr;
   gap: 12px;
   align-items: baseline;
   padding-top: 12px;
