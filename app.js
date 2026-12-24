@@ -151,8 +151,44 @@
       : "";
     const keyUrl = proj.urlKey ? (DATA.urls[proj.urlKey] || "").trim() : "";
     const repoUrl = (proj.repoUrl || "").trim();
+    const botUrl = proj.botUrlKey ? (DATA.urls[proj.botUrlKey] || "").trim() : "";
+    const channelUrl = proj.channelUrlKey
+      ? (DATA.urls[proj.channelUrlKey] || "").trim()
+      : "";
     const primaryUrl = repoUrl || keyUrl || liveUrl;
-    return { primaryUrl, liveUrl, repoUrl };
+    return { primaryUrl, liveUrl, repoUrl, botUrl, channelUrl };
+  };
+
+  const renderProjectLogo = (proj, sizeClass = "") => {
+    const cls = sizeClass ? ` ${sizeClass}` : "";
+    if (proj.logo && proj.logo.trim()) {
+      const cropCls = proj.logoCrop ? " project-logo-img--crop" : "";
+      return `<span class="project-logo-badge${cls}" aria-hidden="true">
+        <img src="${escapeHtml(proj.logo)}" alt="" class="project-logo-img${cropCls}" loading="lazy" decoding="async" />
+      </span>`;
+    }
+    const fallbackIcon =
+      proj.bucket === "bots"
+        ? "bot"
+        : proj.bucket === "services"
+        ? "shield"
+        : "layers";
+    return `<span class="project-logo-badge${cls}" aria-hidden="true">
+      <span class="project-logo-fallback"><i data-lucide="${fallbackIcon}" class="icon-xs"></i></span>
+    </span>`;
+  };
+
+  const bindVideoStartOffset = (videoEl, startSec) => {
+    if (!videoEl || !startSec) return;
+    const applyStart = () => {
+      try {
+        if (videoEl.currentTime < startSec) {
+          videoEl.currentTime = startSec;
+        }
+      } catch (_) {}
+    };
+    if (videoEl.readyState >= 1) applyStart();
+    else videoEl.addEventListener("loadedmetadata", applyStart, { once: true });
   };
 
   const showToast = (msg) => {
@@ -975,7 +1011,7 @@
   };
 
   const renderProjectCard = (proj, isFeatured) => {
-    const { primaryUrl, liveUrl } = resolveProjectUrls(proj);
+    const { primaryUrl, liveUrl, botUrl, channelUrl } = resolveProjectUrls(proj);
     const title =
       currentLang === "fa" && proj.nameFa ? proj.nameFa : proj.name;
     const isLtrTitle = !(currentLang === "fa" && proj.nameFa);
@@ -1028,6 +1064,29 @@
          </a>`
       : "";
 
+    const botHtml = botUrl
+      ? `<a href="${escapeHtml(botUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+           <span>${escapeHtml(t("work.tgBotLink"))}</span>
+           <i data-lucide="send" class="icon-xs"></i>
+         </a>`
+      : "";
+
+    const channelHtml = channelUrl
+      ? `<a href="${escapeHtml(channelUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+           <span>${escapeHtml(t("work.tgChannelLink"))}</span>
+           <i data-lucide="radio" class="icon-xs"></i>
+         </a>`
+      : "";
+
+    const hasVideo = Boolean(proj.video && proj.video.trim());
+    const videoMarkup = hasVideo
+      ? `<video class="project-stage-video" muted loop playsinline preload="none" ${proj.videoPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} data-video-src="${escapeHtml(proj.video)}" data-video-start="${proj.videoStart || 0}"></video>
+         <button type="button" class="demo-toggle-pill tactile" data-toggle-demo aria-pressed="false">
+           <i data-lucide="play" class="icon-xs"></i>
+           <span>${escapeHtml(t("work.watchDemo"))}</span>
+         </button>`
+      : "";
+
     const techPills = (proj.tech || [])
       .slice(0, 3)
       .map(
@@ -1053,10 +1112,14 @@
       >
         <div class="mini-visual-stage">
           ${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null, proj.status)}
+          ${videoMarkup}
         </div>
         <div class="project-body">
           <div class="project-title-row">
-            <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h4>
+            <div class="project-title-left">
+              ${renderProjectLogo(proj)}
+              <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h4>
+            </div>
             ${flagshipTag}
           </div>
           <span class="project-tagline">${formatBiDiText(tagline)}</span>
@@ -1066,6 +1129,8 @@
         <div class="project-footer">
           ${actionHtml}
           ${secondaryHtml}
+          ${botHtml}
+          ${channelHtml}
           <button type="button" class="btn btn-glass btn-sm project-details-btn tactile" data-open-project="${escapeHtml(proj.id)}">
             <span>${escapeHtml(t("work.detailsBtn"))}</span>
             <i data-lucide="maximize-2" class="icon-xs"></i>
@@ -1142,6 +1207,33 @@
         })
         .join("");
     }
+
+    // Card inline demo toggle buttons
+    document.querySelectorAll("[data-toggle-demo]").forEach((btn) => {
+      if (btn.dataset.demoBound) return;
+      btn.dataset.demoBound = "1";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const stage = btn.closest(".mini-visual-stage");
+        const video = stage?.querySelector(".project-stage-video");
+        if (!stage || !video) return;
+
+        const isActive = stage.classList.toggle("is-video-active");
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+
+        if (isActive) {
+          if (!video.getAttribute("src") && video.dataset.videoSrc) {
+            video.setAttribute("src", video.dataset.videoSrc);
+            bindVideoStartOffset(video, Number(video.dataset.videoStart || 0));
+          }
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+        ambientAudio.playTick(620);
+      });
+    });
 
     // Card click & keyboard activation -> open Project Detail Modal
     document.querySelectorAll(".project-card").forEach((card) => {
@@ -1500,7 +1592,7 @@
   // --------------------------------------------------------------------------
   // PROJECT DETAIL MODAL
   // --------------------------------------------------------------------------
-  const renderProjectModal = (proj) => {
+  const renderProjectModal = (proj, modeOverride = null) => {
     const win = document.getElementById("project-modal-window");
     if (!win || !proj) return;
 
@@ -1510,7 +1602,7 @@
       visibleProjects[(idx - 1 + visibleProjects.length) % visibleProjects.length];
     const nextProj = visibleProjects[(idx + 1) % visibleProjects.length];
 
-    const { primaryUrl, liveUrl } = resolveProjectUrls(proj);
+    const { primaryUrl, liveUrl, botUrl, channelUrl } = resolveProjectUrls(proj);
     const title =
       currentLang === "fa" && proj.nameFa ? proj.nameFa : proj.name;
     const isLtrTitle = !(currentLang === "fa" && proj.nameFa);
@@ -1519,6 +1611,8 @@
     const desc = proj.description[currentLang] || proj.description.en;
     const actionLabel = proj.actionLabel[currentLang] || proj.actionLabel.en;
     const highlights = (proj.highlights && proj.highlights[currentLang]) || [];
+    const hasVideo = Boolean(proj.video && proj.video.trim());
+    const showVideo = hasVideo && modeOverride !== "visual";
 
     win.setAttribute("data-accent", proj.accent || "indigo");
 
@@ -1536,6 +1630,31 @@
              <i data-lucide="external-link" class="icon-xs"></i>
            </a>`
         : "";
+
+    const botAction = botUrl
+      ? `<a href="${escapeHtml(botUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm tactile ripple-host">
+           <span>${escapeHtml(t("work.tgBotLink"))}</span>
+           <i data-lucide="send" class="icon-xs"></i>
+         </a>`
+      : "";
+
+    const channelAction = channelUrl
+      ? `<a href="${escapeHtml(channelUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm tactile ripple-host">
+           <span>${escapeHtml(t("work.tgChannelLink"))}</span>
+           <i data-lucide="radio" class="icon-xs"></i>
+         </a>`
+      : "";
+
+    const modeTabs = hasVideo
+      ? `<div class="project-modal-mode-tabs">
+           <button type="button" class="project-modal-mode-tab tactile ${showVideo ? "is-active" : ""}" data-pm-mode="demo">${escapeHtml(t("work.demoTab"))}</button>
+           <button type="button" class="project-modal-mode-tab tactile ${!showVideo ? "is-active" : ""}" data-pm-mode="visual">${escapeHtml(t("work.visualTab"))}</button>
+         </div>`
+      : "";
+
+    const stageContent = showVideo
+      ? `<video id="pm-video" class="project-modal-video" src="${escapeHtml(proj.video)}" ${proj.videoPoster ? `poster="${escapeHtml(proj.videoPoster)}"` : ""} autoplay muted loop playsinline controls preload="metadata"></video>`
+      : buildMiniVisualMarkup(proj.visual, null, proj.status);
 
     const highlightsHtml = highlights.length
       ? `<div class="project-modal-block">
@@ -1561,19 +1680,23 @@
         <div class="project-modal-meta">
           <span class="mini-visual-badge" style="position:static;">${formatBiDiText(bucketTitle)}</span>
           ${proj.featured ? `<span class="project-flagship-tag">${escapeHtml(t("work.flagshipTag"))}</span>` : ""}
+          ${modeTabs}
         </div>
         <button type="button" id="pm-close" class="project-modal-close tactile" aria-label="${escapeHtml(t("work.closeDetails"))}">
           <i data-lucide="x" class="icon-sm"></i>
         </button>
       </div>
 
-      <div class="mini-visual-stage project-modal-visual">
-        ${buildMiniVisualMarkup(proj.visual, null, proj.status)}
+      <div class="mini-visual-stage project-modal-visual ${showVideo ? "has-video" : ""}">
+        ${stageContent}
       </div>
 
-      <div>
-        <h3 id="project-modal-title" class="project-modal-title" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h3>
-        <p class="project-modal-tagline">${formatBiDiText(tagline)}</p>
+      <div class="project-modal-header-row">
+        ${renderProjectLogo(proj, "project-logo-badge--lg")}
+        <div>
+          <h3 id="project-modal-title" class="project-modal-title" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h3>
+          <p class="project-modal-tagline">${formatBiDiText(tagline)}</p>
+        </div>
       </div>
 
       <p class="project-modal-desc">${formatBiDiText(desc)}</p>
@@ -1585,6 +1708,8 @@
         <div class="project-modal-links">
           ${primaryAction}
           ${secondaryAction}
+          ${botAction}
+          ${channelAction}
         </div>
         <div class="project-modal-nav">
           <button type="button" id="pm-prev" class="btn btn-glass btn-sm tactile" data-target="${escapeHtml(prevProj.id)}">
@@ -1600,6 +1725,18 @@
 
     refreshIcons();
     setupMiniVisualControllers();
+
+    if (showVideo) {
+      const pmVid = document.getElementById("pm-video");
+      bindVideoStartOffset(pmVid, Number(proj.videoStart || 0));
+    }
+
+    win.querySelectorAll("[data-pm-mode]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        ambientAudio.playTick(600);
+        renderProjectModal(proj, tab.dataset.pmMode);
+      });
+    });
 
     document.getElementById("pm-close")?.addEventListener("click", closeProjectModal);
     document.getElementById("pm-prev")?.addEventListener("click", () => openProjectModal(prevProj.id));
@@ -1625,6 +1762,7 @@
   const closeProjectModal = () => {
     const overlay = document.getElementById("project-modal-overlay");
     if (!overlay || overlay.hidden) return;
+    document.getElementById("pm-video")?.pause();
     activeModalProjectId = null;
     overlay.hidden = true;
     if (lenisInstance) lenisInstance.start();

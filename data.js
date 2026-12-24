@@ -12,14 +12,14 @@ window.PORTFOLIO_DATA = {
   // --------------------------------------------------------------------------
   urls: {
     MYNX_VPN_URL: "https://mynx.covsl.shop/",
-    ANON_VPN_URL: "", // Leave empty ("") while pending
+    MYNX_TG_BOT_URL: "https://t.me/MYNXShopBot",
+    MYNX_TG_CHANNEL_URL: "", // <-- Paste MYNX Telegram channel URL (e.g. "https://t.me/...")
     MIKO_BOT_URL: "https://t.me/MikoMikoGame_Bot",
     PLANNER_LIVE_URL: "https://matin-habit-tracker.vercel.app/",
     MATCHAT_LIVE_URL: "https://mat-chat-tau.vercel.app/",
   },
 
   toggles: {
-    showAnonymousVpnCard: true, // Set false to hide or merge the anonymous VPN Storefront entry
     enableSoundByDefault: false, // Must remain false (Web Audio starts only on user click)
   },
 
@@ -99,6 +99,11 @@ window.PORTFOLIO_DATA = {
       bucket: "apps",
       featured: true,
       visual: "waveform",
+      logo: "./assets/logos/matchat.png",
+      logoCrop: true,
+      video: "", // <-- Optional: drop ./assets/demos/matchat.mp4 or .webm here
+      videoPoster: "",
+      videoStart: 0,
       accent: "indigo",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/MatChat",
@@ -137,6 +142,10 @@ window.PORTFOLIO_DATA = {
       bucket: "apps",
       featured: true,
       visual: "timeline",
+      logo: "./assets/logos/planner.svg",
+      video: "./assets/demos/planner.webm",
+      videoPoster: "./assets/demos/planner-poster.jpg",
+      videoStart: 2.3,
       accent: "cyan",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/Planner",
@@ -174,77 +183,44 @@ window.PORTFOLIO_DATA = {
       name: "MYNX_VPN",
       bucket: "services",
       featured: true,
+      layout: "wide",
       visual: "relay",
+      logo: "", // <-- Optional: drop ./assets/logos/mynx.png or .svg here
+      video: "./assets/demos/mynx.webm",
+      videoPoster: "./assets/demos/mynx-poster.jpg",
+      videoStart: 1.5,
       accent: "emerald",
       urlKey: "MYNX_VPN_URL",
       repoUrl: null,
       liveUrlKey: "MYNX_VPN_URL",
+      botUrlKey: "MYNX_TG_BOT_URL",
+      channelUrlKey: "MYNX_TG_CHANNEL_URL",
       visible: true,
       status: { en: "Live Service", fa: "سرویس فعال" },
-      tech: ["Web Storefront", "Proxy Infra", "Server Ops"],
+      tech: ["Website", "Telegram Bot", "Proxy Infra"],
       highlights: {
         en: [
-          "Custom web storefront built and maintained end-to-end",
-          "Streamlined user flow for plans and access",
-          "Dedicated server and proxy infrastructure underneath",
+          "Runs across a dedicated website, Telegram bot, and Telegram channel",
+          "Custom web dashboard for plans, account access, and support",
+          "Server and proxy infrastructure managed end-to-end",
         ],
         fa: [
-          "طراحی و نگهداری فروشگاه وب از صفر تا صد",
-          "مسیر ساده و روان برای خرید پلن و دسترسی",
-          "زیرساخت اختصاصی سرور و پروکسی در پس‌زمینه",
+          "فعال روی وب‌سایت اختصاصی، ربات تلگرام و کانال تلگرام",
+          "پنل وب تمیز برای دسترسی به سرویس، اکانت و پشتیبانی",
+          "مدیریت کامل سرورها و زیرساخت پروکسی از صفر تا صد",
         ],
       },
       tagline: {
-        en: "Live VPN service & storefront",
-        fa: "سرویس و فروشگاه آنلاین VPN",
+        en: "Website, Telegram bot & channel",
+        fa: "وب‌سایت، ربات و کانال تلگرام",
       },
       description: {
-        en: "A live VPN storefront and service I run end-to-end—handling the web frontend, user experience, and underlying server/proxy infrastructure.",
-        fa: "یه سرویس و فروشگاه فعال VPN که صفر تا صدش رو خودم می‌چرخونم؛ از فرانت‌اند وب و تجربه کاربری تا زیرساخت سرور و پروکسی.",
+        en: "A live VPN service I run across its website, Telegram bot, and channel—handling the web interface, bot flow, and underlying proxy infrastructure.",
+        fa: "یه سرویس فعال VPN که روی وب‌سایت، ربات و کانال تلگرامش اداره می‌کنم؛ از رابط وب و روند ربات تا زیرساخت سرور و پروکسی.",
       },
       actionLabel: {
-        en: "Open Service",
-        fa: "ورود به سرویس",
-      },
-    },
-    {
-      id: "anon-vpn",
-      name: "VPN Storefront",
-      nameFa: "فروشگاه VPN",
-      bucket: "services",
-      featured: false,
-      visual: "relay_alt",
-      accent: "cyan",
-      urlKey: "ANON_VPN_URL",
-      repoUrl: null,
-      liveUrlKey: "ANON_VPN_URL",
-      visibleFromToggle: "showAnonymousVpnCard",
-      visible: true,
-      status: { en: "Link Pending", fa: "در انتظار لینک" },
-      tech: ["Web Frontend", "Proxy Infra", "Clean UX"],
-      highlights: {
-        en: [
-          "Independent web-based VPN storefront",
-          "Focused on straightforward plans and clear UX",
-          "Built on reliable proxy server infrastructure",
-        ],
-        fa: [
-          "فروشگاه و سرویس مستقل وب‌محور VPN",
-          "تمرکز روی پلن‌های شفاف و تجربه کاربری ساده",
-          "مبتنی بر زیرساخت پایدار پروکسی",
-        ],
-      },
-      tagline: {
-        en: "Web-based VPN platform",
-        fa: "پلتفرم وب‌محور VPN",
-      },
-      description: {
-        en: "A separate web-based VPN service and storefront focused on simple plans, clean UX, and reliable proxy infrastructure.",
-        fa: "یه سرویس و فروشگاه مستقل و وب‌محور VPN با تمرکز روی پلن‌های ساده، رابط کاربری تمیز و زیرساخت پروکسی پایدار.",
-      },
-      actionLabel: {
-        en: "Open Storefront",
-        fa: "مشاهده سرویس",
+        en: "Open Website",
+        fa: "باز کردن سایت",
       },
     },
     {
@@ -254,6 +230,10 @@ window.PORTFOLIO_DATA = {
       featured: false,
       layout: "wide",
       visual: "bot",
+      logo: "", // <-- Optional: drop ./assets/logos/miko.png or .svg here
+      video: "", // <-- Optional: drop ./assets/demos/miko.mp4 or .webm here
+      videoPoster: "",
+      videoStart: 0,
       accent: "indigo",
       urlKey: "MIKO_BOT_URL",
       repoUrl: null,
@@ -293,6 +273,10 @@ window.PORTFOLIO_DATA = {
       featured: false,
       layout: "span-2",
       visual: "graph",
+      logo: "./assets/logos/epsilon.svg",
+      video: "", // <-- Optional: drop ./assets/demos/epsilon.mp4 or .webm here
+      videoPoster: "",
+      videoStart: 0,
       accent: "indigo",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/epsilon",
@@ -331,6 +315,10 @@ window.PORTFOLIO_DATA = {
       bucket: "apps",
       featured: false,
       visual: "ring",
+      logo: "./assets/logos/jarvis.svg",
+      video: "", // <-- Optional: drop ./assets/demos/jarvis.mp4 or .webm here
+      videoPoster: "",
+      videoStart: 0,
       accent: "cyan",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/Jarvis",
@@ -369,6 +357,10 @@ window.PORTFOLIO_DATA = {
       bucket: "apps",
       featured: false,
       visual: "macro",
+      logo: "./assets/logos/stream-deck.svg",
+      video: "", // <-- Optional: drop ./assets/demos/stream-deck.mp4 or .webm here
+      videoPoster: "",
+      videoStart: 0,
       accent: "indigo",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/Stream-Deck",
@@ -527,7 +519,7 @@ window.PORTFOLIO_DATA = {
           services: {
             title: "Live Services",
             icon: "globe",
-            subtitle: "Web storefronts and proxy infrastructure running end-to-end.",
+            subtitle: "Web portal, Telegram bot, channel, and proxy infrastructure.",
           },
           bots: {
             title: "Telegram Bots",
@@ -542,7 +534,12 @@ window.PORTFOLIO_DATA = {
         },
         urlPending: "Link pending",
         liveLink: "Live site",
+        tgBotLink: "Telegram Bot",
+        tgChannelLink: "Telegram Channel",
         detailsBtn: "Details",
+        demoTab: "Demo Video",
+        visualTab: "Interactive",
+        watchDemo: "Watch demo",
         flagshipTag: "Flagship",
         highlightsTitle: "Highlights",
         stackTitle: "Built with",
@@ -758,7 +755,7 @@ window.PORTFOLIO_DATA = {
           services: {
             title: "سرویس‌های زنده",
             icon: "globe",
-            subtitle: "فروشگاه‌های وب و زیرساخت پروکسی با مدیریت کامل از صفر تا صد.",
+            subtitle: "وب‌سایت، ربات و کانال تلگرام همراه با زیرساخت پروکسی.",
           },
           bots: {
             title: "ربات‌های تلگرام",
@@ -773,7 +770,12 @@ window.PORTFOLIO_DATA = {
         },
         urlPending: "لینک به‌زودی",
         liveLink: "نسخه زنده",
+        tgBotLink: "ربات تلگرام",
+        tgChannelLink: "کانال تلگرام",
         detailsBtn: "جزئیات",
+        demoTab: "ویدیوی دمو",
+        visualTab: "پیش‌نمایش زنده",
+        watchDemo: "دیدن دمو",
         flagshipTag: "شاخص",
         highlightsTitle: "ویژگی‌ها",
         stackTitle: "ساخته شده با",
