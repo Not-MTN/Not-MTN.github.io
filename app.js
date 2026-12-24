@@ -86,10 +86,11 @@
   let toastTimer = null;
   let mobileMenuOpen = false;
 
-  // Spotlight state
+  // Spotlight & Modal state
   let spotlightOpen = false;
   let spotlightItems = [];
   let spotlightSelectedIndex = 0;
+  let activeModalProjectId = null;
 
   // --------------------------------------------------------------------------
   // HELPERS & BIDI ISOLATION
@@ -517,21 +518,34 @@
   // --------------------------------------------------------------------------
   // MINI-VISUALS FOR PROJECT CARDS & SPOTLIGHT PREVIEW
   // --------------------------------------------------------------------------
-  const buildMiniVisualMarkup = (visualKey, badgeText) => {
+  const MACRO_LABELS = ["REC", "BLD", "SYN", "MIC", "OBS", "GIT", "RUN", "MUT"];
+  const BOT_COMMANDS = [
+    { cmd: "/shop", reply: "✓ 4 items · instant delivery" },
+    { cmd: "/economy", reply: "★ balance synced · daily ready" },
+    { cmd: "/verify", reply: "✓ channel membership verified" },
+  ];
+
+  const buildMiniVisualMarkup = (visualKey, badgeText, statusObj) => {
     const badge = badgeText
       ? `<span class="mini-visual-badge">${formatBiDiText(badgeText)}</span>`
+      : "";
+    const statusText = statusObj
+      ? statusObj[currentLang] || statusObj.en
+      : "";
+    const statusPill = statusText
+      ? `<span class="project-status-pill"><span class="project-status-dot" aria-hidden="true"></span><span>${formatBiDiText(statusText)}</span></span>`
       : "";
 
     switch (visualKey) {
       case "waveform":
-        return `${badge}<canvas class="mv-canvas" data-mv="waveform" aria-hidden="true"></canvas>`;
+        return `${statusPill}${badge}<canvas class="mv-canvas" data-mv="waveform" aria-hidden="true"></canvas>`;
       case "graph":
-        return `${badge}<canvas class="mv-canvas" data-mv="graph" aria-hidden="true"></canvas>`;
+        return `${statusPill}${badge}<canvas class="mv-canvas" data-mv="graph" aria-hidden="true"></canvas>`;
       case "relay":
       case "relay_alt":
-        return `${badge}<canvas class="mv-canvas" data-mv="${visualKey}" aria-hidden="true"></canvas>`;
+        return `${statusPill}${badge}<canvas class="mv-canvas" data-mv="${visualKey}" aria-hidden="true"></canvas>`;
       case "ring":
-        return `${badge}
+        return `${statusPill}${badge}
           <svg class="mv-svg" viewBox="0 0 240 110" aria-hidden="true">
             <defs>
               <radialGradient id="jarvisGlow" cx="50%" cy="50%" r="50%">
@@ -545,7 +559,7 @@
             <circle cx="120" cy="55" r="7" fill="#22d3ee"/>
           </svg>`;
       case "timeline":
-        return `${badge}
+        return `${statusPill}${badge}
           <svg class="mv-svg" viewBox="0 0 240 110" aria-hidden="true">
             <line x1="26" y1="24" x2="214" y2="24" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
             <line x1="26" y1="55" x2="214" y2="55" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
@@ -555,20 +569,26 @@
             <rect class="mv-bar mv-bar-3" x="44" y="80" width="84" height="12" rx="6" fill="rgba(165,243,252,0.55)"/>
           </svg>`;
       case "macro": {
-        const keys = Array.from({ length: 8 }, (_, idx) => {
+        const keys = MACRO_LABELS.map((lbl, idx) => {
           const lit = idx === 1 || idx === 6 ? "is-lit" : "";
-          return `<div class="mv-macro-key ${lit}" data-key-idx="${idx}"><span></span></div>`;
+          return `<div class="mv-macro-key ${lit}" data-key-idx="${idx}"><span>${lbl}</span></div>`;
         }).join("");
-        return `${badge}<div class="mv-macro-grid" aria-hidden="true">${keys}</div>`;
+        return `${statusPill}${badge}<div class="mv-macro-grid" dir="ltr">${keys}</div>`;
       }
-      case "bot":
-        return `${badge}
-          <div class="mv-bot-flow" dir="ltr" aria-hidden="true">
-            <div class="mv-bot-msg mv-bot-msg--cmd">/shop · /verify</div>
-            <div class="mv-bot-msg mv-bot-msg--reply">✓ synced · active</div>
+      case "bot": {
+        const tabs = BOT_COMMANDS.map(
+          (item, i) =>
+            `<button type="button" class="mv-bot-tab ${i === 0 ? "is-active" : ""}" data-bot-idx="${i}">${item.cmd}</button>`
+        ).join("");
+        return `${statusPill}${badge}
+          <div class="mv-bot-flow" dir="ltr">
+            <div class="mv-bot-tabs">${tabs}</div>
+            <div class="mv-bot-msg mv-bot-msg--cmd">${BOT_COMMANDS[0].cmd}</div>
+            <div class="mv-bot-msg mv-bot-msg--reply">${BOT_COMMANDS[0].reply}</div>
           </div>`;
+      }
       default:
-        return badge;
+        return `${statusPill}${badge}`;
     }
   };
 
@@ -598,6 +618,9 @@
     ctx.clearRect(0, 0, w, h);
 
     const kind = canvas.dataset.mv;
+    const hostCard = canvas.closest(".project-card, .project-modal-window");
+    const isBoosted = Boolean(hostCard && hostCard.matches(":hover"));
+    const speedMult = isBoosted ? 1.85 : 1.0;
 
     if (kind === "waveform") {
       const bars = 24;
@@ -606,14 +629,15 @@
       const startX = (w - totalW) / 2;
       for (let i = 0; i < bars; i++) {
         const wave =
-          Math.sin(timeSec * 3.1 + i * 0.48) * 0.5 +
-          Math.cos(timeSec * 1.9 - i * 0.27) * 0.5;
-        const barH = 10 + (0.5 + 0.5 * wave) * (h * 0.54);
+          Math.sin(timeSec * 3.1 * speedMult + i * 0.48) * 0.5 +
+          Math.cos(timeSec * 1.9 * speedMult - i * 0.27) * 0.5;
+        const ampScale = isBoosted ? 0.68 : 0.54;
+        const barH = 10 + (0.5 + 0.5 * wave) * (h * ampScale);
         const x = startX + i * (4 + gap);
         const y = (h - barH) / 2;
         const grad = ctx.createLinearGradient(x, y, x, y + barH);
-        grad.addColorStop(0, "rgba(34, 211, 238, 0.92)");
-        grad.addColorStop(1, "rgba(99, 102, 241, 0.65)");
+        grad.addColorStop(0, "rgba(34, 211, 238, 0.94)");
+        grad.addColorStop(1, "rgba(99, 102, 241, 0.7)");
         ctx.fillStyle = grad;
         ctx.beginPath();
         if (typeof ctx.roundRect === "function") {
@@ -632,8 +656,8 @@
         { x: 0.82, y: 0.58 },
         { x: 0.48, y: 0.26 },
       ].map((p, idx) => ({
-        x: p.x * w + Math.sin(timeSec * 1.1 + idx) * 4,
-        y: p.y * h + Math.cos(timeSec * 0.9 + idx * 1.3) * 4,
+        x: p.x * w + Math.sin(timeSec * 1.1 * speedMult + idx) * (isBoosted ? 6 : 4),
+        y: p.y * h + Math.cos(timeSec * 0.9 * speedMult + idx * 1.3) * (isBoosted ? 6 : 4),
       }));
 
       const edges = [
@@ -646,8 +670,10 @@
         [0, 2],
       ];
 
-      ctx.strokeStyle = "rgba(129, 140, 248, 0.42)";
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = isBoosted
+        ? "rgba(34, 211, 238, 0.68)"
+        : "rgba(129, 140, 248, 0.42)";
+      ctx.lineWidth = isBoosted ? 1.6 : 1.25;
       edges.forEach(([a, b]) => {
         ctx.beginPath();
         ctx.moveTo(pts[a].x, pts[a].y);
@@ -656,7 +682,7 @@
       });
 
       pts.forEach((p, idx) => {
-        const pulse = 3.6 + Math.sin(timeSec * 2.2 + idx) * 1.0;
+        const pulse = (isBoosted ? 4.4 : 3.6) + Math.sin(timeSec * 2.2 * speedMult + idx) * 1.0;
         ctx.beginPath();
         ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
         ctx.fillStyle = idx % 2 === 0 ? "#22d3ee" : "#818cf8";
@@ -671,15 +697,15 @@
 
       ctx.strokeStyle =
         kind === "relay"
-          ? "rgba(52, 211, 153, 0.42)"
-          : "rgba(34, 211, 238, 0.42)";
-      ctx.lineWidth = 1.5;
+          ? isBoosted ? "rgba(52, 211, 153, 0.72)" : "rgba(52, 211, 153, 0.42)"
+          : isBoosted ? "rgba(34, 211, 238, 0.72)" : "rgba(34, 211, 238, 0.42)";
+      ctx.lineWidth = isBoosted ? 1.9 : 1.5;
       ctx.beginPath();
       ctx.moveTo(nodes[0].x, nodes[0].y);
       ctx.quadraticCurveTo(w * 0.5, h * 0.12, nodes[2].x, nodes[2].y);
       ctx.stroke();
 
-      const prog = (timeSec * 0.48) % 1;
+      const prog = (timeSec * 0.48 * speedMult) % 1;
       const inv = 1 - prog;
       const px =
         inv * inv * nodes[0].x +
@@ -691,14 +717,14 @@
         prog * prog * nodes[2].y;
 
       ctx.beginPath();
-      ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+      ctx.arc(px, py, isBoosted ? 4.6 : 3.8, 0, Math.PI * 2);
       ctx.fillStyle = kind === "relay" ? "#34d399" : "#22d3ee";
       ctx.fill();
 
       nodes.forEach((n, idx) => {
         ctx.beginPath();
         ctx.arc(n.x, n.y, idx === 1 ? 5 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
         ctx.fill();
       });
     }
@@ -758,12 +784,41 @@
     }
 
     document.querySelectorAll(".mv-macro-grid").forEach((grid) => {
+      if (grid.dataset.bound) return;
+      grid.dataset.bound = "1";
       const keys = Array.from(grid.querySelectorAll(".mv-macro-key"));
       keys.forEach((key) => {
         key.addEventListener("mouseenter", () => {
           keys.forEach((k) => k.classList.remove("is-lit"));
           key.classList.add("is-lit");
           ambientAudio.playTick(680);
+        });
+        key.addEventListener("click", (e) => {
+          e.stopPropagation();
+          keys.forEach((k) => k.classList.remove("is-lit"));
+          key.classList.add("is-lit");
+          ambientAudio.playTick(740);
+        });
+      });
+    });
+
+    document.querySelectorAll(".mv-bot-flow").forEach((flow) => {
+      if (flow.dataset.bound) return;
+      flow.dataset.bound = "1";
+      const tabs = Array.from(flow.querySelectorAll(".mv-bot-tab"));
+      const cmdEl = flow.querySelector(".mv-bot-msg--cmd");
+      const replyEl = flow.querySelector(".mv-bot-msg--reply");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(tab.dataset.botIdx);
+          const item = BOT_COMMANDS[idx];
+          if (!item) return;
+          tabs.forEach((tEl) => tEl.classList.remove("is-active"));
+          tab.classList.add("is-active");
+          if (cmdEl) cmdEl.textContent = item.cmd;
+          if (replyEl) replyEl.textContent = item.reply;
+          ambientAudio.playTick(640);
         });
       });
     });
@@ -929,10 +984,36 @@
     const desc = proj.description[currentLang] || proj.description.en;
     const actionLabel =
       proj.actionLabel[currentLang] || proj.actionLabel.en;
+    const accent = proj.accent || "indigo";
 
-    const actionHtml = primaryUrl
-      ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
-           <span>${formatBiDiText(actionLabel)}</span>
+    const layoutClass = !isFeatured
+      ? proj.layout === "wide"
+        ? "project-card--wide"
+        : proj.layout === "span-2"
+        ? "project-card--span-2"
+        : "project-card--index-compact"
+      : "project-card--featured";
+
+    // Prioritize live site button first on featured cards when liveUrl exists
+    const primaryBtnUrl = isFeatured && liveUrl ? liveUrl : primaryUrl;
+    const primaryBtnLabel =
+      isFeatured && liveUrl && liveUrl !== primaryUrl
+        ? t("work.liveLink")
+        : actionLabel;
+    const secondaryBtnUrl =
+      isFeatured && liveUrl && liveUrl !== primaryUrl
+        ? primaryUrl
+        : liveUrl && liveUrl !== primaryUrl
+        ? liveUrl
+        : "";
+    const secondaryBtnLabel =
+      isFeatured && liveUrl && liveUrl !== primaryUrl
+        ? actionLabel
+        : t("work.liveLink");
+
+    const actionHtml = primaryBtnUrl
+      ? `<a href="${escapeHtml(primaryBtnUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+           <span>${formatBiDiText(primaryBtnLabel)}</span>
            <i data-lucide="arrow-up-right" class="icon-xs"></i>
          </a>`
       : `<span class="btn-pending" title="${escapeHtml(t("toasts.urlPending"))}">
@@ -940,33 +1021,55 @@
            <span>${escapeHtml(t("work.urlPending"))}</span>
          </span>`;
 
-    const secondaryLiveHtml =
-      liveUrl && liveUrl !== primaryUrl
-        ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
-             <span>${escapeHtml(t("work.liveLink"))}</span>
-             <i data-lucide="external-link" class="icon-xs"></i>
-           </a>`
+    const secondaryHtml = secondaryBtnUrl
+      ? `<a href="${escapeHtml(secondaryBtnUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm magnetic tactile ripple-host">
+           <span>${formatBiDiText(secondaryBtnLabel)}</span>
+           <i data-lucide="external-link" class="icon-xs"></i>
+         </a>`
+      : "";
+
+    const techPills = (proj.tech || [])
+      .slice(0, 3)
+      .map(
+        (tag) =>
+          `<span class="project-tech-pill" dir="ltr" translate="no">${escapeHtml(tag)}</span>`
+      )
+      .join("");
+
+    const flagshipTag =
+      !isFeatured && proj.featured
+        ? `<span class="project-flagship-tag">${escapeHtml(t("work.flagshipTag"))}</span>`
         : "";
 
     return `
       <article
-        class="glass-card spotlight-card project-card ${isFeatured ? "project-card--featured" : ""}"
+        class="glass-card spotlight-card project-card ${layoutClass}"
         id="${isFeatured ? `spotlight-${proj.id}` : `project-${proj.id}`}"
         data-project-id="${escapeHtml(proj.id)}"
+        data-accent="${escapeHtml(accent)}"
+        tabindex="0"
+        role="button"
+        aria-label="${escapeHtml(title)} — ${escapeHtml(t("work.detailsBtn"))}"
       >
         <div class="mini-visual-stage">
-          ${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null)}
+          ${buildMiniVisualMarkup(proj.visual, isFeatured ? bucketTitle : null, proj.status)}
         </div>
         <div class="project-body">
           <div class="project-title-row">
             <h4 class="project-name" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h4>
+            ${flagshipTag}
           </div>
           <span class="project-tagline">${formatBiDiText(tagline)}</span>
           <p class="project-desc">${formatBiDiText(desc)}</p>
+          ${techPills ? `<div class="project-tech-pills">${techPills}</div>` : ""}
         </div>
         <div class="project-footer">
           ${actionHtml}
-          ${secondaryLiveHtml}
+          ${secondaryHtml}
+          <button type="button" class="btn btn-glass btn-sm project-details-btn tactile" data-open-project="${escapeHtml(proj.id)}">
+            <span>${escapeHtml(t("work.detailsBtn"))}</span>
+            <i data-lucide="maximize-2" class="icon-xs"></i>
+          </button>
         </div>
       </article>`;
   };
@@ -1032,13 +1135,36 @@
               </div>
               <p class="bucket-subtitle">${formatBiDiText(meta.subtitle)}</p>
             </div>
-            <div class="bucket-grid">
+            <div class="bucket-grid bucket-grid--${bucketKey}">
               ${items.map((p) => renderProjectCard(p, false)).join("")}
             </div>
           </div>`;
         })
         .join("");
     }
+
+    // Card click & keyboard activation -> open Project Detail Modal
+    document.querySelectorAll(".project-card").forEach((card) => {
+      if (card.dataset.modalBound) return;
+      card.dataset.modalBound = "1";
+      card.addEventListener("click", (e) => {
+        if (
+          e.target.closest("a, button, .mv-bot-tab, .mv-macro-key") &&
+          !e.target.closest("[data-open-project]")
+        ) {
+          return;
+        }
+        e.preventDefault();
+        openProjectModal(card.dataset.projectId);
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openProjectModal(card.dataset.projectId);
+        }
+      });
+    });
   };
 
   const renderStack = () => {
@@ -1331,6 +1457,12 @@
          </a>`
       : "";
 
+    const detailsBtn = item.projectId
+      ? `<button type="button" id="sp-preview-details" class="btn btn-glass btn-sm tactile">
+           <span>${escapeHtml(t("work.detailsBtn"))}</span>
+         </button>`
+      : "";
+
     previewEl.innerHTML = `
       ${visualStage}
       <div>
@@ -1344,6 +1476,7 @@
           <i data-lucide="arrow-up-right" class="icon-xs"></i>
         </button>
         ${secondaryLiveBtn}
+        ${detailsBtn}
       </div>`;
 
     refreshIcons();
@@ -1355,6 +1488,146 @@
         item.run();
       });
     }
+    const detBtn = document.getElementById("sp-preview-details");
+    if (detBtn && item.projectId) {
+      detBtn.addEventListener("click", () => {
+        closeSpotlight();
+        openProjectModal(item.projectId);
+      });
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // PROJECT DETAIL MODAL
+  // --------------------------------------------------------------------------
+  const renderProjectModal = (proj) => {
+    const win = document.getElementById("project-modal-window");
+    if (!win || !proj) return;
+
+    const visibleProjects = DATA.projects.filter(isProjectVisible);
+    const idx = visibleProjects.findIndex((p) => p.id === proj.id);
+    const prevProj =
+      visibleProjects[(idx - 1 + visibleProjects.length) % visibleProjects.length];
+    const nextProj = visibleProjects[(idx + 1) % visibleProjects.length];
+
+    const { primaryUrl, liveUrl } = resolveProjectUrls(proj);
+    const title =
+      currentLang === "fa" && proj.nameFa ? proj.nameFa : proj.name;
+    const isLtrTitle = !(currentLang === "fa" && proj.nameFa);
+    const bucketTitle = t(`work.buckets.${proj.bucket}.title`);
+    const tagline = proj.tagline[currentLang] || proj.tagline.en;
+    const desc = proj.description[currentLang] || proj.description.en;
+    const actionLabel = proj.actionLabel[currentLang] || proj.actionLabel.en;
+    const highlights = (proj.highlights && proj.highlights[currentLang]) || [];
+
+    win.setAttribute("data-accent", proj.accent || "indigo");
+
+    const primaryAction = primaryUrl
+      ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm tactile ripple-host">
+           <span>${formatBiDiText(actionLabel)}</span>
+           <i data-lucide="arrow-up-right" class="icon-xs"></i>
+         </a>`
+      : `<span class="btn-pending"><i data-lucide="clock" class="icon-xs"></i><span>${escapeHtml(t("work.urlPending"))}</span></span>`;
+
+    const secondaryAction =
+      liveUrl && liveUrl !== primaryUrl
+        ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm tactile ripple-host">
+             <span>${escapeHtml(t("work.liveLink"))}</span>
+             <i data-lucide="external-link" class="icon-xs"></i>
+           </a>`
+        : "";
+
+    const highlightsHtml = highlights.length
+      ? `<div class="project-modal-block">
+           <span class="mono-micro">${escapeHtml(t("work.highlightsTitle"))}</span>
+           <ul class="project-modal-highlights">
+             ${highlights.map((h) => `<li>${formatBiDiText(h)}</li>`).join("")}
+           </ul>
+         </div>`
+      : "";
+
+    const techHtml =
+      proj.tech && proj.tech.length
+        ? `<div class="project-modal-block">
+             <span class="mono-micro">${escapeHtml(t("work.stackTitle"))}</span>
+             <div class="project-tech-pills">
+               ${proj.tech.map((tag) => `<span class="project-tech-pill" dir="ltr" translate="no">${escapeHtml(tag)}</span>`).join("")}
+             </div>
+           </div>`
+        : "";
+
+    win.innerHTML = `
+      <div class="project-modal-top">
+        <div class="project-modal-meta">
+          <span class="mini-visual-badge" style="position:static;">${formatBiDiText(bucketTitle)}</span>
+          ${proj.featured ? `<span class="project-flagship-tag">${escapeHtml(t("work.flagshipTag"))}</span>` : ""}
+        </div>
+        <button type="button" id="pm-close" class="project-modal-close tactile" aria-label="${escapeHtml(t("work.closeDetails"))}">
+          <i data-lucide="x" class="icon-sm"></i>
+        </button>
+      </div>
+
+      <div class="mini-visual-stage project-modal-visual">
+        ${buildMiniVisualMarkup(proj.visual, null, proj.status)}
+      </div>
+
+      <div>
+        <h3 id="project-modal-title" class="project-modal-title" ${isLtrTitle ? 'dir="ltr" translate="no"' : ""}>${formatBiDiText(title)}</h3>
+        <p class="project-modal-tagline">${formatBiDiText(tagline)}</p>
+      </div>
+
+      <p class="project-modal-desc">${formatBiDiText(desc)}</p>
+
+      ${highlightsHtml}
+      ${techHtml}
+
+      <div class="project-modal-footer">
+        <div class="project-modal-links">
+          ${primaryAction}
+          ${secondaryAction}
+        </div>
+        <div class="project-modal-nav">
+          <button type="button" id="pm-prev" class="btn btn-glass btn-sm tactile" data-target="${escapeHtml(prevProj.id)}">
+            <i data-lucide="chevron-left" class="icon-xs"></i>
+            <span>${escapeHtml(t("work.prevProject"))}</span>
+          </button>
+          <button type="button" id="pm-next" class="btn btn-glass btn-sm tactile" data-target="${escapeHtml(nextProj.id)}">
+            <span>${escapeHtml(t("work.nextProject"))}</span>
+            <i data-lucide="chevron-right" class="icon-xs"></i>
+          </button>
+        </div>
+      </div>`;
+
+    refreshIcons();
+    setupMiniVisualControllers();
+
+    document.getElementById("pm-close")?.addEventListener("click", closeProjectModal);
+    document.getElementById("pm-prev")?.addEventListener("click", () => openProjectModal(prevProj.id));
+    document.getElementById("pm-next")?.addEventListener("click", () => openProjectModal(nextProj.id));
+  };
+
+  const openProjectModal = (projectId) => {
+    const overlay = document.getElementById("project-modal-overlay");
+    const proj = DATA.projects.find((p) => p.id === projectId && isProjectVisible(p));
+    if (!overlay || !proj) return;
+
+    closeMobileNav();
+    activeModalProjectId = projectId;
+    renderProjectModal(proj);
+    overlay.hidden = false;
+    if (lenisInstance) lenisInstance.stop();
+    ambientAudio.playTick(630);
+    requestAnimationFrame(() => {
+      document.getElementById("pm-close")?.focus();
+    });
+  };
+
+  const closeProjectModal = () => {
+    const overlay = document.getElementById("project-modal-overlay");
+    if (!overlay || overlay.hidden) return;
+    activeModalProjectId = null;
+    overlay.hidden = true;
+    if (lenisInstance) lenisInstance.start();
   };
 
   const openSpotlight = () => {
@@ -1587,6 +1860,7 @@
 
     document.getElementById("spotlight-backdrop")?.addEventListener("click", closeSpotlight);
     document.getElementById("spotlight-close-btn")?.addEventListener("click", closeSpotlight);
+    document.getElementById("project-modal-backdrop")?.addEventListener("click", closeProjectModal);
 
     document.getElementById("spotlight-input")?.addEventListener("input", (e) => {
       spotlightSelectedIndex = 0;
@@ -1621,6 +1895,22 @@
 
       if (e.key === "Escape" && mobileMenuOpen) {
         closeMobileNav();
+      }
+
+      if (activeModalProjectId) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeProjectModal();
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          const list = DATA.projects.filter(isProjectVisible);
+          const idx = list.findIndex((p) => p.id === activeModalProjectId);
+          if (idx >= 0) {
+            const step = e.key === "ArrowRight" ? 1 : -1;
+            const next = list[(idx + step + list.length) % list.length];
+            openProjectModal(next.id);
+          }
+        }
+        return;
       }
 
       if (!spotlightOpen) return;

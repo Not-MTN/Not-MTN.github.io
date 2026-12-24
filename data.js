@@ -104,6 +104,20 @@ window.PORTFOLIO_DATA = {
       repoUrl: "https://github.com/Not-MTN/MatChat",
       liveUrlKey: "MATCHAT_LIVE_URL",
       visible: true,
+      status: { en: "Active", fa: "فعال" },
+      tech: ["React / Next.js", "WebRTC / Audio", "Realtime"],
+      highlights: {
+        en: [
+          "Real-time chat rooms with synced music playback",
+          "Built-in moderation tools and live state updates",
+          "Synced lyrics system currently next on the roadmap",
+        ],
+        fa: [
+          "روم‌های چت هم‌زمان همراه با پخش موزیک سینک‌شده",
+          "ابزارهای مدیریت داخلی و وضعیت‌های زنده",
+          "سیستم متن هم‌زمان آهنگ به‌عنوان قابلیت بعدی",
+        ],
+      },
       tagline: {
         en: "Real-time chat & music app",
         fa: "چت و پخش هم‌زمان موزیک",
@@ -128,6 +142,20 @@ window.PORTFOLIO_DATA = {
       repoUrl: "https://github.com/Not-MTN/Planner",
       liveUrlKey: "PLANNER_LIVE_URL",
       visible: true,
+      status: { en: "Live on Vercel", fa: "فعال روی Vercel" },
+      tech: ["React / Next.js", "Vercel", "Responsive UI"],
+      highlights: {
+        en: [
+          "Clean assignment & task tracking without clutter",
+          "Desktop sidebar navigation for quick switching",
+          "Device-aware downloads tailored per platform",
+        ],
+        fa: [
+          "مدیریت تمیز تکالیف و کارها بدون شلوغی اضافه",
+          "سایدبار دسکتاپ برای جابه‌جایی سریع",
+          "لینک دانلود هوشمند متناسب با هر دستگاه",
+        ],
+      },
       tagline: {
         en: "Assignment & task organizer",
         fa: "برنامه‌ریز کارها و تکالیف",
@@ -152,6 +180,20 @@ window.PORTFOLIO_DATA = {
       repoUrl: null,
       liveUrlKey: "MYNX_VPN_URL",
       visible: true,
+      status: { en: "Live Service", fa: "سرویس فعال" },
+      tech: ["Web Storefront", "Proxy Infra", "Server Ops"],
+      highlights: {
+        en: [
+          "Custom web storefront built and maintained end-to-end",
+          "Streamlined user flow for plans and access",
+          "Dedicated server and proxy infrastructure underneath",
+        ],
+        fa: [
+          "طراحی و نگهداری فروشگاه وب از صفر تا صد",
+          "مسیر ساده و روان برای خرید پلن و دسترسی",
+          "زیرساخت اختصاصی سرور و پروکسی در پس‌زمینه",
+        ],
+      },
       tagline: {
         en: "Live VPN service & storefront",
         fa: "سرویس و فروشگاه آنلاین VPN",
@@ -178,6 +220,20 @@ window.PORTFOLIO_DATA = {
       liveUrlKey: "ANON_VPN_URL",
       visibleFromToggle: "showAnonymousVpnCard",
       visible: true,
+      status: { en: "Link Pending", fa: "در انتظار لینک" },
+      tech: ["Web Frontend", "Proxy Infra", "Clean UX"],
+      highlights: {
+        en: [
+          "Independent web-based VPN storefront",
+          "Focused on straightforward plans and clear UX",
+          "Built on reliable proxy server infrastructure",
+        ],
+        fa: [
+          "فروشگاه و سرویس مستقل وب‌محور VPN",
+          "تمرکز روی پلن‌های شفاف و تجربه کاربری ساده",
+          "مبتنی بر زیرساخت پایدار پروکسی",
+        ],
+      },
       tagline: {
         en: "Web-based VPN platform",
         fa: "پلتفرم وب‌محور VPN",
@@ -196,12 +252,27 @@ window.PORTFOLIO_DATA = {
       name: "Miko",
       bucket: "bots",
       featured: false,
+      layout: "wide",
       visual: "bot",
       accent: "indigo",
       urlKey: "MIKO_BOT_URL",
       repoUrl: null,
       liveUrlKey: "MIKO_BOT_URL",
       visible: true,
+      status: { en: "Live Bot", fa: "ربات فعال" },
+      tech: ["Python", "Telegram Bot API", "Community"],
+      highlights: {
+        en: [
+          "Integrated shop, economy, and mini-game loops",
+          "Automated channel join verification flows",
+          "Structured for active communities without bloat",
+        ],
+        fa: [
+          "فروشگاه، سیستم امتیاز و بازی‌های داخلی در یک ربات",
+          "تایید خودکار عضویت کانال‌ها",
+          "طراحی‌شده برای مدیریت راحت گروه‌های شلوغ",
+        ],
+      },
       tagline: {
         en: "Community Telegram bot",
         fa: "ربات تلگرامی چندمنظوره",
@@ -220,12 +291,27 @@ window.PORTFOLIO_DATA = {
       name: "Epsilon",
       bucket: "apps",
       featured: false,
+      layout: "span-2",
       visual: "graph",
       accent: "indigo",
       urlKey: null,
       repoUrl: "https://github.com/Not-MTN/epsilon",
       liveUrlKey: null,
       visible: true,
+      status: { en: "Building Now", fa: "در حال ساخت" },
+      tech: ["Offline-First", "3D Labs", "FSRS"],
+      highlights: {
+        en: [
+          "Offline-first interactive STEM education OS for Iranian students",
+          "Interactive 3D virtual labs paired with spaced repetition (FSRS)",
+          "Visual knowledge map connecting concepts together",
+        ],
+        fa: [
+          "سیستم آموزشی تعاملی و آفلاین‌محور STEM برای دانش‌آموزهای ایرانی",
+          "آزمایشگاه‌های سه‌بعدی در کنار مرور زمان‌بندی‌شده (FSRS)",
+          "نقشه تصویری دانش برای اتصال مفهومی مباحث",
+        ],
+      },
       tagline: {
         en: "Offline-first STEM education OS",
         fa: "سیستم آموزشی آفلاین‌محور STEM",
@@ -250,6 +336,20 @@ window.PORTFOLIO_DATA = {
       repoUrl: "https://github.com/Not-MTN/Jarvis",
       liveUrlKey: null,
       visible: true,
+      status: { en: "Open Source", fa: "متن‌باز" },
+      tech: ["Python", "Voice & Vision", "Custom UI"],
+      highlights: {
+        en: [
+          "Combines voice commands and vision context",
+          "Custom desktop UI automation workflows",
+          "Built for fast personal utility tasks",
+        ],
+        fa: [
+          "ترکیب دستورات صوتی و پردازش تصویر",
+          "ورک‌فلوهای اتوماسیون با رابط کاربری اختصاصی",
+          "ساخته‌شده برای انجام سریع کارهای شخصی",
+        ],
+      },
       tagline: {
         en: "Voice & vision assistant",
         fa: "دستیار هوشمند صدا و تصویر",
@@ -274,6 +374,20 @@ window.PORTFOLIO_DATA = {
       repoUrl: "https://github.com/Not-MTN/Stream-Deck",
       liveUrlKey: null,
       visible: true,
+      status: { en: "Open Source", fa: "متن‌باز" },
+      tech: ["Shortcuts", "GitHub Actions", "CI / Releases"],
+      highlights: {
+        en: [
+          "Custom macro & shortcut pad for daily desk workflows",
+          "Automated build and release pipeline via GitHub Actions",
+          "Built to make repetitive actions one tap away",
+        ],
+        fa: [
+          "کنترلر اختصاصی ماکرو و شورت‌کات برای کارهای روزمره",
+          "بیلد و انتشار خودکار با GitHub Actions",
+          "ساخته‌شده برای دسترسی سریع و تک‌کلیکی",
+        ],
+      },
       tagline: {
         en: "Macro & shortcut controller",
         fa: "کنترلر ماکرو و شورت‌کات",
@@ -428,6 +542,13 @@ window.PORTFOLIO_DATA = {
         },
         urlPending: "Link pending",
         liveLink: "Live site",
+        detailsBtn: "Details",
+        flagshipTag: "Flagship",
+        highlightsTitle: "Highlights",
+        stackTitle: "Built with",
+        prevProject: "Previous",
+        nextProject: "Next",
+        closeDetails: "Close",
       },
       stack: {
         eyebrow: "Craft & Tools",
@@ -652,6 +773,13 @@ window.PORTFOLIO_DATA = {
         },
         urlPending: "لینک به‌زودی",
         liveLink: "نسخه زنده",
+        detailsBtn: "جزئیات",
+        flagshipTag: "شاخص",
+        highlightsTitle: "ویژگی‌ها",
+        stackTitle: "ساخته شده با",
+        prevProject: "قبلی",
+        nextProject: "بعدی",
+        closeDetails: "بستن",
       },
       stack: {
         eyebrow: "ابزار و روش",
